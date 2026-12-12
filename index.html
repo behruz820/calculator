@@ -1,15 +1,15 @@
+HTML
 <!DOCTYPE html>
 <html lang="uz">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Onlayn Ombor, Chat va Kod Ilova</title>
+    <title>Beco ombor — Ombor, Chat va Kod Ilova</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <style>
-        /* Asosiy tipografiya va qorong'i fon */
         *, *::before, *::after {
             box-sizing: border-box;
         }
@@ -19,7 +19,7 @@
             padding: 0;
             min-height: 100%;
             font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #070c17;
+            background-color: #000000;
             color: #f8fafc;
             -webkit-tap-highlight-color: transparent;
         }
@@ -28,20 +28,23 @@
             font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
 
+        .brush-font {
+            font-family: 'Caveat', cursive;
+            font-style: italic;
+        }
+
         .bg-ambient {
             background:
-                radial-gradient(circle at 16% 10%, rgba(56, 189, 248, 0.08), transparent 45%),
-                radial-gradient(circle at 84% 88%, rgba(16, 185, 129, 0.07), transparent 45%),
+                radial-gradient(circle at 15% 10%, rgba(216, 27, 40, 0.08), transparent 45%),
+                radial-gradient(circle at 85% 88%, rgba(56, 189, 248, 0.07), transparent 45%),
                 #070c17;
         }
 
         .glass-card {
-            background: rgba(15, 23, 42, 0.92);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(148, 163, 184, 0.14);
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(148, 163, 184, 0.16);
             border-radius: 20px;
-            box-shadow: 0 22px 52px -14px rgba(0, 0, 0, 0.7);
+            box-shadow: 0 22px 52px -14px rgba(0, 0, 0, 0.72);
         }
 
         .tabular-num {
@@ -58,214 +61,296 @@
             border-radius: 9999px;
         }
 
-        .live-runner-frame {
+        #splashScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            background: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.35s ease;
+            cursor: pointer;
+        }
+
+        #splashScreen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #splashScreen.hidden {
+            display: none !important;
+        }
+
+        .splash-beco {
+            color: #d81b28;
+            font-size: clamp(4.2rem, 15vw, 7.6rem);
+            font-weight: 700;
+            line-height: 0.92;
+            letter-spacing: 0.03em;
+            text-shadow: 0 8px 28px rgba(216, 27, 40, 0.45);
+        }
+
+        .splash-warehouse {
+            color: #d81b28;
+            font-size: clamp(2.2rem, 7.5vw, 3.8rem);
+            font-weight: 700;
+            line-height: 1.05;
+            letter-spacing: 0.04em;
+            margin-top: 2px;
+            text-shadow: 0 6px 20px rgba(216, 27, 40, 0.35);
+        }
+
+        .full-runner-frame {
             width: 100%;
-            height: 230px;
-            border: 1px solid rgba(148, 163, 184, 0.2);
-            border-radius: 14px;
+            height: calc(100vh - 140px);
+            min-height: 440px;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 16px;
             background: #ffffff;
         }
     </style>
 </head>
-<body class="bg-ambient min-h-screen p-3 sm:p-5 flex items-center justify-center">
-    <div class="w-full max-w-6xl mx-auto">
-        <!-- Yuqori ixcham sarlavha va jonli baza holati -->
-        <header class="flex flex-wrap items-center justify-between gap-2 mb-3.5 px-1">
-            <div class="flex flex-wrap items-center gap-2.5">
-                <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
-                    Onlayn Ombor &amp; Chat / Kod Ilova
-                </h1>
+<body class="bg-ambient min-h-screen p-3 sm:p-5">
+    <!-- Ochilganda ko'rinadigan moyqalam xattotlik yozuvi: Beco tepada, ombor pastda -->
+    <div id="splashScreen" title="O'tkazish uchun bosing">
+        <div class="text-center select-none px-4">
+            <div class="brush-font splash-beco">Beco</div>
+            <div class="brush-font splash-warehouse">ombor</div>
+        </div>
+    </div>
+
+    <div id="appShell" class="w-full max-w-6xl mx-auto">
+        <!-- Yuqori ixcham sarlavha + menyular + tepa o'ngda ikkita kichik katak menyu -->
+        <header class="flex flex-wrap items-center justify-between gap-2.5 mb-3.5 px-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="brush-font text-2xl font-bold leading-none text-[#d81b28] mr-1">Beco</span>
+                <nav aria-label="Bo'limlar menyusi" class="flex flex-wrap items-center gap-1.5">
+                    <button
+                        type="button"
+                        data-tab="warehouse"
+                        id="navWarehouseBtn"
+                        class="nav-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-sky-600 text-white"
+                    >
+                        Ombor
+                    </button>
+                    <button
+                        type="button"
+                        data-tab="chat"
+                        id="navChatBtn"
+                        class="nav-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700"
+                    >
+                        Chat
+                    </button>
+                    <button
+                        type="button"
+                        data-tab="runner"
+                        id="navRunnerBtn"
+                        class="nav-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700"
+                    >
+                        Avto Kod → Ilova
+                    </button>
+                </nav>
                 <span
                     id="syncBadge"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900/90 border border-slate-700/80 text-[11px] font-medium text-slate-300"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-800 text-[11px] font-medium text-slate-300"
                 >
                     <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
                     <span id="syncText">Ulanmoqda...</span>
                 </span>
             </div>
-            <div
-                id="userIdBadge"
-                class="text-[11px] font-mono text-slate-400 bg-slate-900/85 border border-slate-800 px-2.5 py-1 rounded-full max-w-[240px] truncate"
-                title="Foydalanuvchi ID"
-            >ID: ...</div>
+
+            <!-- Tepa o'ngdagi ikkita kichik katak menyu: Chat va Avto kodni ilovaga aylantirgich -->
+            <div class="flex items-center gap-2 ml-auto">
+                <button
+                    type="button"
+                    id="quickChatBox"
+                    title="Chatni butun ekranda ochish"
+                    class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-blue-600/25 border border-slate-700/90 hover:border-blue-400/60 flex items-center justify-center text-sm transition cursor-pointer"
+                >
+                    💬
+                </button>
+                <button
+                    type="button"
+                    id="quickRunnerBox"
+                    title="Avto kodni ilovaga aylantirgichni butun ekranda ochish"
+                    class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-emerald-600/25 border border-slate-700/90 hover:border-emerald-400/60 flex items-center justify-center text-sm transition cursor-pointer"
+                >
+                    ⚡
+                </button>
+                <div
+                    id="userIdBadge"
+                    class="hidden sm:block text-[11px] font-mono text-slate-400 bg-slate-900/85 border border-slate-800 px-2.5 py-1 rounded-full max-w-[160px] truncate"
+                    title="Foydalanuvchi ID"
+                >ID: ...</div>
+            </div>
         </header>
 
-        <!-- Ikki ustunli asosiy maydon: chapda Onlayn Ombor, o'ngda Chat va Avto Kod Ilova -->
-        <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <!-- CHAP USTUN: ONLAYN OMBOR (6 ustun) -->
-            <section class="glass-card lg:col-span-6 p-4" aria-label="Onlayn Ombor">
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800/80">
-                    <div class="flex items-center gap-2">
-                        <h2 class="text-sm font-semibold text-white">Onlayn Ombor</h2>
-                        <span
-                            id="warehouseCount"
-                            class="tabular-num text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/25"
-                        >0</span>
-                    </div>
+        <!-- 1) ASOSIY EKRAN: OMBOR -->
+        <section id="viewWarehouse" class="glass-card p-4 sm:p-5" aria-label="Ombor">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-slate-800/80">
+                <div class="flex items-center gap-2">
+                    <h1 class="text-sm sm:text-base font-bold text-white">Ombor</h1>
+                    <span
+                        id="warehouseCount"
+                        class="tabular-num text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/25"
+                    >0</span>
+                    <span class="text-[11px] text-emerald-400/90 hidden sm:inline">Ochiq kirish — xohlagan narsani qo'shing</span>
+                </div>
+                <input
+                    type="search"
+                    id="warehouseSearch"
+                    placeholder="Qidirish..."
+                    class="w-full sm:w-56 rounded-xl bg-slate-950/85 border border-slate-800 focus:border-sky-500/60 focus:outline-none px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500"
+                />
+            </div>
+
+            <form id="warehouseForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3.5">
+                <input
+                    type="text"
+                    id="itemNameInput"
+                    required
+                    placeholder="Xohlagan narsani yozing (nom, qiymat, matn)..."
+                    class="sm:col-span-5 rounded-xl bg-slate-950/85 border border-slate-800 focus:border-sky-500/60 focus:outline-none px-3 py-2 text-xs text-slate-200 placeholder-slate-500"
+                />
+                <input
+                    type="text"
+                    id="itemQtyInput"
+                    placeholder="Miqdor / son / qiymat"
+                    class="sm:col-span-3 rounded-xl bg-slate-950/85 border border-slate-800 focus:border-sky-500/60 focus:outline-none px-3 py-2 text-xs text-slate-200 placeholder-slate-500"
+                />
+                <input
+                    type="text"
+                    id="itemNoteInput"
+                    placeholder="Izoh yoki qo'shimcha"
+                    class="sm:col-span-2 rounded-xl bg-slate-950/85 border border-slate-800 focus:border-sky-500/60 focus:outline-none px-3 py-2 text-xs text-slate-200 placeholder-slate-500"
+                />
+                <button
+                    type="submit"
+                    id="warehouseSubmitBtn"
+                    class="sm:col-span-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold py-2 px-3 transition cursor-pointer"
+                >
+                    Qo'shish
+                </button>
+            </form>
+
+            <div id="editModeBar" class="hidden mb-3 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-between text-xs">
+                <span class="text-amber-200 font-medium">Yozuv tahrirlanmoqda...</span>
+                <button
+                    type="button"
+                    id="cancelEditBtn"
+                    class="text-amber-300 hover:text-white font-semibold cursor-pointer"
+                >
+                    Bekor qilish
+                </button>
+            </div>
+
+            <div id="warehouseList" class="thin-scroll max-h-[62vh] overflow-y-auto space-y-2 pr-0.5">
+                <p class="text-xs text-slate-500 py-8 text-center">
+                    Ombor ma'lumotlari yuklanmoqda...
+                </p>
+            </div>
+        </section>
+
+        <!-- 2) BUTUN MENYU OYNASIDA OCHILADIGAN ONLAYN CHAT -->
+        <section id="viewChat" class="hidden glass-card p-4 sm:p-5 flex flex-col min-h-[76vh]" aria-label="Onlayn Chat">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800/80">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-sm sm:text-base font-bold text-white">Onlayn Chat</h2>
+                    <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/25">
+                        Hamma uchun ochiq
+                    </span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <label for="chatSenderName" class="text-xs text-slate-400">Ism:</label>
                     <input
-                        type="search"
-                        id="warehouseSearch"
-                        placeholder="Qidirish (nomi, miqdori, izohi)..."
-                        class="w-full sm:w-52 rounded-xl bg-slate-950/85 border border-slate-800 focus:border-sky-500/60 focus:outline-none px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500"
+                        type="text"
+                        id="chatSenderName"
+                        maxlength="32"
+                        placeholder="Ixtiyoriy ism"
+                        class="w-32 sm:w-40 rounded-xl bg-slate-950/85 border border-slate-800 focus:border-sky-500/60 focus:outline-none px-2.5 py-1 text-xs text-slate-200"
                     />
                 </div>
+            </div>
 
-                <!-- Ombor yozuvini qo'shish / tahrirlash formasi -->
-                <form id="warehouseForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3">
-                    <input
-                        type="text"
-                        id="itemNameInput"
-                        required
-                        maxlength="80"
-                        placeholder="Mahsulot yoki yozuv nomi..."
-                        class="sm:col-span-5 rounded-xl bg-slate-950/85 border border-slate-800 focus:border-sky-500/60 focus:outline-none px-3 py-2 text-xs text-slate-200 placeholder-slate-500"
-                    />
-                    <input
-                        type="text"
-                        id="itemQtyInput"
-                        maxlength="40"
-                        placeholder="Miqdor / summa"
-                        class="sm:col-span-3 rounded-xl bg-slate-950/85 border border-slate-800 focus:border-sky-500/60 focus:outline-none px-3 py-2 text-xs text-slate-200 placeholder-slate-500"
-                    />
-                    <input
-                        type="text"
-                        id="itemNoteInput"
-                        maxlength="100"
-                        placeholder="Izoh (ixtiyoriy)"
-                        class="sm:col-span-2 rounded-xl bg-slate-950/85 border border-slate-800 focus:border-sky-500/60 focus:outline-none px-2.5 py-2 text-xs text-slate-200 placeholder-slate-500"
-                    />
-                    <button
-                        type="submit"
-                        id="warehouseSubmitBtn"
-                        class="sm:col-span-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold py-2 px-3 transition cursor-pointer"
-                    >
-                        Saqlash
-                    </button>
-                </form>
+            <div id="chatList" class="thin-scroll flex-1 min-h-[340px] max-h-[58vh] overflow-y-auto space-y-2 pr-1 mb-3">
+                <p class="text-xs text-slate-500 py-10 text-center">
+                    Hali xabar yo'q. Xohlagan joydan xabar yuboring.
+                </p>
+            </div>
 
-                <!-- Tahrirlash rejimi belgisi -->
-                <div id="editModeBar" class="hidden mb-2.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-between text-xs">
-                    <span class="text-amber-200 font-medium">Yozuv tahrirlanmoqda...</span>
-                    <button
-                        type="button"
-                        id="cancelEditBtn"
-                        class="text-amber-300 hover:text-white font-semibold cursor-pointer"
-                    >
-                        Bekor qilish
-                    </button>
-                </div>
+            <form id="chatForm" class="flex items-center gap-2 pt-1">
+                <input
+                    type="text"
+                    id="chatInput"
+                    placeholder="Xohlagan xabarni yozing..."
+                    class="flex-1 min-w-0 rounded-xl bg-slate-950/85 border border-slate-800 focus:border-blue-500/60 focus:outline-none px-3.5 py-2 text-xs sm:text-sm text-slate-200 placeholder-slate-500"
+                />
+                <button
+                    type="submit"
+                    id="chatSendBtn"
+                    class="shrink-0 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold px-4 py-2 transition cursor-pointer"
+                >
+                    Yuborish
+                </button>
+            </form>
+        </section>
 
-                <!-- Ombor yozuvlari ro'yxati -->
-                <div id="warehouseList" class="thin-scroll max-h-[430px] overflow-y-auto space-y-2 pr-0.5">
-                    <p class="text-xs text-slate-500 py-8 text-center">
-                        Ombor ma'lumotlari yuklanmoqda...
+        <!-- 3) AVTO KODNI ILOVAGA AYLANTIRGICH -->
+        <section id="viewRunner" class="hidden glass-card p-4 sm:p-5" aria-label="Avto Kod Ilova">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800/80">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-white">Avto Kod → Butun Ekran Ilova</h2>
+                    <p class="text-[11px] text-slate-400">
+                        Kodni qo'ying — ilova darhol butun ekranda ochiladi
                     </p>
                 </div>
-            </section>
-
-            <!-- O'NG USTUN: KICHIK CHAT + AVTO ISHLOVCHI KOD ILOVA (6 ustun) -->
-            <div class="lg:col-span-6 grid grid-cols-1 gap-3.5">
-                <!-- 1) Kichik Chat bo'limi -->
-                <section class="glass-card p-3.5 flex flex-col" aria-label="Chat">
-                    <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800/80">
-                        <h2 class="text-sm font-semibold text-white">Chat</h2>
-                        <div class="flex items-center gap-1.5">
-                            <label for="chatSenderName" class="text-[11px] text-slate-400">Ism:</label>
-                            <input
-                                type="text"
-                                id="chatSenderName"
-                                maxlength="24"
-                                placeholder="Ismingiz"
-                                class="w-28 sm:w-32 rounded-lg bg-slate-950/85 border border-slate-800 focus:border-sky-500/60 focus:outline-none px-2 py-1 text-xs text-slate-200"
-                            />
-                        </div>
-                    </div>
-
-                    <div id="chatList" class="thin-scroll h-36 overflow-y-auto space-y-1.5 pr-1 mb-2">
-                        <p class="text-xs text-slate-500 py-5 text-center">
-                            Hali xabar yo'q. Xabar yozing yoki ombordan ulashing.
-                        </p>
-                    </div>
-
-                    <form id="chatForm" class="flex items-center gap-1.5">
-                        <input
-                            type="text"
-                            id="chatInput"
-                            maxlength="280"
-                            placeholder="Xabar..."
-                            class="flex-1 min-w-0 rounded-xl bg-slate-950/85 border border-slate-800 focus:border-sky-500/60 focus:outline-none px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500"
-                        />
-                        <button
-                            type="submit"
-                            class="shrink-0 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3.5 py-1.5 transition cursor-pointer"
-                        >
-                            Yuborish
-                        </button>
-                    </form>
-                </section>
-
-                <!-- 2) Avto Ishlovchi Kod Ilova bo'limi -->
-                <section class="glass-card p-3.5 flex flex-col" aria-label="Kod Ilova">
-                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800/80">
-                        <div>
-                            <h2 class="text-sm font-semibold text-white">Kod Ilova (Avto Ishga Tushadi)</h2>
-                            <p class="text-[11px] text-slate-400">
-                                Kodni qo'ysangiz yoki yozsangiz, darhol jonli ilova sifatida ishlaydi
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <button
-                                type="button"
-                                id="sampleCodeBtn"
-                                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-sky-300 transition cursor-pointer"
-                            >
-                                Namuna kod
-                            </button>
-                            <button
-                                type="button"
-                                id="clearCodeBtn"
-                                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-slate-300 transition cursor-pointer"
-                            >
-                                Tozalash
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Kod kiritish maydoni -->
-                    <textarea
-                        id="codeEditorArea"
-                        rows="5"
-                        spellcheck="false"
-                        placeholder="HTML, CSS yoki JS kodingizni shu yerga qo'ying — avtomatik ishga tushadi..."
-                        class="code-font thin-scroll w-full rounded-xl bg-slate-950/90 border border-slate-800 focus:border-emerald-500/60 focus:outline-none p-2.5 text-xs text-emerald-200 placeholder-slate-500 mb-2.5 resize-y"
-                    ></textarea>
-
-                    <!-- Avto ishlaydigan jonli ilova oynasi -->
-                    <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1 px-0.5">
-                        <span class="font-medium text-emerald-400">Jonli Ilova Oynasi (Ustun)</span>
-                        <div class="flex items-center gap-2">
-                            <button
-                                type="button"
-                                id="runNowBtn"
-                                class="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-medium transition cursor-pointer"
-                            >
-                                Ishga tushir
-                            </button>
-                            <span id="runnerStateLabel">Tayyor</span>
-                        </div>
-                    </div>
-                    <div id="runnerErrorBar" class="hidden mb-1.5 px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-[11px] text-rose-200 code-font"></div>
-                    <iframe
-                        id="liveAppFrame"
-                        class="live-runner-frame"
-                        sandbox="allow-scripts"
-                        title="Avto ishlaydigan kod ilova"
-                    ></iframe>
-                </section>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button
+                        type="button"
+                        id="editCodeBtn"
+                        class="hidden px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-xs font-semibold text-amber-200 transition cursor-pointer"
+                    >
+                        Kodni tahrirlash
+                    </button>
+                    <button
+                        type="button"
+                        id="sampleCodeBtn"
+                        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-sky-300 transition cursor-pointer"
+                    >
+                        Namuna kod
+                    </button>
+                    <button
+                        type="button"
+                        id="clearCodeBtn"
+                        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 transition cursor-pointer"
+                    >
+                        Tozalash
+                    </button>
+                </div>
             </div>
-        </main>
 
-        <!-- Bildirishnoma oynasi -->
+            <div id="codeEditorWrap">
+                <textarea
+                    id="codeEditorArea"
+                    rows="8"
+                    spellcheck="false"
+                    placeholder="HTML, CSS yoki JavaScript kodingizni shu yerga qo'ying — qo'yilishi bilan ilova butun ekranda chiqadi..."
+                    class="code-font thin-scroll w-full rounded-2xl bg-slate-950/90 border border-slate-800 focus:border-emerald-500/60 focus:outline-none p-3.5 text-xs sm:text-sm text-emerald-200 placeholder-slate-500 resize-y"
+                ></textarea>
+            </div>
+
+            <div id="fullAppStage" class="hidden">
+                <div id="runnerErrorBar" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-200 code-font"></div>
+                <iframe
+                    id="liveAppFrame"
+                    class="full-runner-frame"
+                    sandbox="allow-scripts"
+                    title="Butun ekran kod ilova"
+                ></iframe>
+            </div>
+        </section>
+
         <div
             id="noticeToast"
             class="hidden fixed bottom-4 right-4 z-50 rounded-xl bg-slate-900/95 border border-slate-700 px-3.5 py-2 text-xs font-medium text-slate-100 shadow-lg"
@@ -287,12 +372,69 @@
             onSnapshot
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // =========================================================================
-        // 1. REAL VAQT BAZA (FIRESTORE) VA CHAT MANTIQI
-        // =========================================================================
-        const appId = typeof __app_id !== "undefined" ? __app_id : "ombor-chat-kod-ilova";
+        // =====================================================================
+        // 1. KIRISH EKRANI ("Beco" TEPADA, "ombor" PASTDA) VA MENYU ALMASHINUVI
+        // =====================================================================
+        const splashScreen = document.getElementById("splashScreen");
+        const navButtons = Array.from(document.querySelectorAll(".nav-tab-btn"));
+        const quickChatBox = document.getElementById("quickChatBox");
+        const quickRunnerBox = document.getElementById("quickRunnerBox");
+
+        const viewWarehouse = document.getElementById("viewWarehouse");
+        const viewChat = document.getElementById("viewChat");
+        const viewRunner = document.getElementById("viewRunner");
+
+        let activeTab = "warehouse";
+
+        function dismissSplash() {
+            if (!splashScreen || splashScreen.classList.contains("hidden")) return;
+            splashScreen.classList.add("fade-out");
+            setTimeout(() => {
+                splashScreen.classList.add("hidden");
+            }, 350);
+        }
+
+        splashScreen.addEventListener("click", dismissSplash);
+        setTimeout(dismissSplash, 2000);
+
+        function switchTab(tabName) {
+            activeTab = tabName;
+
+            viewWarehouse.classList.toggle("hidden", tabName !== "warehouse");
+            viewChat.classList.toggle("hidden", tabName !== "chat");
+            viewRunner.classList.toggle("hidden", tabName !== "runner");
+
+            navButtons.forEach((btn) => {
+                const isSelected = btn.dataset.tab === tabName;
+                btn.className = isSelected
+                    ? "nav-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-sky-600 text-white"
+                    : "nav-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700";
+            });
+
+            if (tabName === "chat") {
+                setTimeout(() => {
+                    chatList.scrollTop = chatList.scrollHeight;
+                    chatInput.focus();
+                }, 30);
+            }
+        }
+
+        navButtons.forEach((btn) => {
+            btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+        });
+
+        quickChatBox.addEventListener("click", () => switchTab("chat"));
+        quickRunnerBox.addEventListener("click", () => switchTab("runner"));
+
+        // =====================================================================
+        // 2. OCHIQ ONLAYN BAZA (FIRESTORE + MAHALLIY ZAXIRA) — OMBOR VA CHAT
+        // =====================================================================
+        const appId = typeof __app_id !== "undefined" ? __app_id : "beco-ombor-open";
         const firebaseConfig = typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null;
         const initialAuthToken = typeof __initial_auth_token !== "undefined" ? __initial_auth_token : null;
+
+        const LOCAL_WH_KEY = "beco_ombor_warehouse_v1";
+        const LOCAL_CHAT_KEY = "beco_ombor_chat_v1";
 
         const syncDot = document.getElementById("syncDot");
         const syncText = document.getElementById("syncText");
@@ -314,9 +456,10 @@
         const chatList = document.getElementById("chatList");
         const chatForm = document.getElementById("chatForm");
         const chatInput = document.getElementById("chatInput");
+        const chatSendBtn = document.getElementById("chatSendBtn");
 
         let db = null;
-        let currentUserId = null;
+        let currentUserId = "open-" + Math.random().toString(36).slice(2, 8);
         let isDbReady = false;
         let editingItemId = null;
         let warehouseItems = [];
@@ -338,17 +481,33 @@
             syncDot.className = "w-2 h-2 rounded-full";
             if (mode === "online") {
                 syncDot.classList.add("bg-emerald-400");
-            } else if (mode === "error") {
-                syncDot.classList.add("bg-rose-400");
+            } else if (mode === "local") {
+                syncDot.classList.add("bg-sky-400");
             } else {
                 syncDot.classList.add("bg-amber-400");
             }
         }
 
+        function readLocalList(key) {
+            try {
+                const raw = localStorage.getItem(key);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function writeLocalList(key, list) {
+            try {
+                localStorage.setItem(key, JSON.stringify(list));
+            } catch (_) {}
+        }
+
         function getAuthorName() {
             const custom = (chatSenderName.value || "").trim();
             if (custom) return custom;
-            return currentUserId ? `Foydalanuvchi-${currentUserId.slice(0, 6)}` : "Mehmon";
+            return `Mehmon-${currentUserId.slice(-4)}`;
         }
 
         function formatTime(ms) {
@@ -360,33 +519,12 @@
             }
         }
 
-        function copyTextFallback(text) {
-            let ok = false;
-            try {
-                const ta = document.createElement("textarea");
-                ta.value = text;
-                ta.setAttribute("readonly", "");
-                ta.style.position = "fixed";
-                ta.style.opacity = "0";
-                document.body.appendChild(ta);
-                ta.select();
-                ok = document.execCommand("copy");
-                document.body.removeChild(ta);
-            } catch (_) {
-                ok = false;
-            }
-            if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text).catch(() => {});
-            }
-            showNotice("Nusxa olindi");
-        }
-
         function resetWarehouseForm() {
             editingItemId = null;
             itemNameInput.value = "";
             itemQtyInput.value = "";
             itemNoteInput.value = "";
-            warehouseSubmitBtn.textContent = "Saqlash";
+            warehouseSubmitBtn.textContent = "Qo'shish";
             editModeBar.classList.add("hidden");
         }
 
@@ -404,8 +542,8 @@
             const q = (warehouseSearch.value || "").trim().toLowerCase();
             const filtered = warehouseItems.filter((item) => {
                 if (!q) return true;
-                const haystack = `${item.name || ""} ${item.quantity || ""} ${item.note || ""} ${item.authorName || ""}`.toLowerCase();
-                return haystack.includes(q);
+                const hay = `${item.name || ""} ${item.quantity || ""} ${item.note || ""} ${item.authorName || ""}`.toLowerCase();
+                return hay.includes(q);
             });
 
             warehouseCount.textContent = String(filtered.length);
@@ -415,7 +553,7 @@
                 const empty = document.createElement("p");
                 empty.className = "text-xs text-slate-500 py-8 text-center";
                 empty.textContent = warehouseItems.length === 0
-                    ? "Hali omborda yozuv yo'q. Yuqoridan qo'shing."
+                    ? "Ombor bo'sh. Xohlagan narsani yozib qo'shing."
                     : "Qidiruv bo'yicha yozuv topilmadi.";
                 warehouseList.appendChild(empty);
                 return;
@@ -433,8 +571,8 @@
                 top.className = "flex items-center gap-2 flex-wrap";
 
                 const nameEl = document.createElement("span");
-                nameEl.className = "text-xs sm:text-sm font-semibold text-white truncate";
-                nameEl.textContent = item.name || "Nomsiz";
+                nameEl.className = "text-xs sm:text-sm font-semibold text-white break-words";
+                nameEl.textContent = item.name || "";
                 top.appendChild(nameEl);
 
                 if (item.quantity) {
@@ -453,7 +591,7 @@
                     meta.appendChild(noteEl);
                 }
                 const byEl = document.createElement("span");
-                byEl.textContent = `${item.authorName || "Foydalanuvchi"} • ${formatTime(item.createdAt)}`;
+                byEl.textContent = `${item.authorName || "Mehmon"} • ${formatTime(item.createdAt)}`;
                 meta.appendChild(byEl);
 
                 info.appendChild(top);
@@ -468,23 +606,15 @@
                 editBtn.textContent = "Tahrir";
                 editBtn.addEventListener("click", () => startEditingItem(item));
 
-                const copyBtn = document.createElement("button");
-                copyBtn.type = "button";
-                copyBtn.className = "px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-slate-300 transition cursor-pointer";
-                copyBtn.textContent = "Nusxa";
-                copyBtn.addEventListener("click", () => {
-                    const parts = [item.name, item.quantity, item.note].filter(Boolean);
-                    copyTextFallback(parts.join(" — "));
-                });
-
-                const shareBtn = document.createElement("button");
-                shareBtn.type = "button";
-                shareBtn.className = "px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-[11px] font-medium text-sky-300 transition cursor-pointer";
-                shareBtn.textContent = "Chat";
-                shareBtn.addEventListener("click", async () => {
-                    const qtyPart = item.quantity ? ` (${item.quantity})` : "";
+                const chatSendBtn = document.createElement("button");
+                chatSendBtn.type = "button";
+                chatSendBtn.className = "px-2 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-[11px] font-medium text-blue-300 transition cursor-pointer";
+                chatSendBtn.textContent = "Chatga";
+                chatSendBtn.addEventListener("click", async () => {
+                    const qtyPart = item.quantity ? ` [${item.quantity}]` : "";
                     const notePart = item.note ? ` — ${item.note}` : "";
-                    await sendChat(`[Ombor] ${item.name}${qtyPart}${notePart}`);
+                    await sendChat(`${item.name}${qtyPart}${notePart}`);
+                    switchTab("chat");
                 });
 
                 const delBtn = document.createElement("button");
@@ -492,25 +622,22 @@
                 delBtn.className = "px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-[11px] font-medium text-rose-300 transition cursor-pointer";
                 delBtn.textContent = "O'chir";
                 delBtn.addEventListener("click", async () => {
-                    if (!isDbReady || !db || !currentUserId) {
-                        showNotice("Baza ulanmagan");
-                        return;
+                    if (isDbReady && db) {
+                        try {
+                            const ref = doc(db, "artifacts", appId, "public", "data", "warehouse_items", item.id);
+                            await deleteDoc(ref);
+                        } catch (_) {}
+                    } else {
+                        warehouseItems = warehouseItems.filter((x) => x.id !== item.id);
+                        writeLocalList(LOCAL_WH_KEY, warehouseItems);
+                        renderWarehouse();
                     }
-                    try {
-                        const ref = doc(db, "artifacts", appId, "public", "data", "warehouse_items", item.id);
-                        await deleteDoc(ref);
-                        if (editingItemId === item.id) {
-                            resetWarehouseForm();
-                        }
-                        showNotice("Yozuv o'chirildi");
-                    } catch (_) {
-                        showNotice("O'chirishda xatolik");
-                    }
+                    if (editingItemId === item.id) resetWarehouseForm();
+                    showNotice("O'chirildi");
                 });
 
                 actions.appendChild(editBtn);
-                actions.appendChild(copyBtn);
-                actions.appendChild(shareBtn);
+                actions.appendChild(chatSendBtn);
                 actions.appendChild(delBtn);
 
                 row.appendChild(info);
@@ -523,30 +650,30 @@
             chatList.innerHTML = "";
             if (chatMessages.length === 0) {
                 const empty = document.createElement("p");
-                empty.className = "text-xs text-slate-500 py-5 text-center";
-                empty.textContent = "Hali xabar yo'q. Xabar yozing yoki ombordan ulashing.";
+                empty.className = "text-xs text-slate-500 py-10 text-center";
+                empty.textContent = "Hali xabar yo'q. Xohlagan joydan xabar yuboring.";
                 chatList.appendChild(empty);
                 return;
             }
 
             chatMessages.forEach((msg) => {
-                const mine = Boolean(currentUserId && msg.senderId === currentUserId);
+                const mine = Boolean(msg.senderId === currentUserId);
                 const wrap = document.createElement("div");
                 wrap.className = `flex flex-col ${mine ? "items-end" : "items-start"}`;
 
                 const bubble = document.createElement("div");
                 bubble.className =
-                    "max-w-[88%] rounded-xl px-2.5 py-1.5 text-xs " +
+                    "max-w-[85%] rounded-2xl px-3 py-2 text-xs sm:text-sm " +
                     (mine
-                        ? "bg-blue-600/30 border border-blue-400/30 text-white"
-                        : "bg-slate-900/90 border border-slate-800 text-slate-200");
+                        ? "bg-blue-600/30 border border-blue-400/35 text-white"
+                        : "bg-slate-900/95 border border-slate-800 text-slate-200");
 
                 const head = document.createElement("div");
-                head.className = "flex items-center justify-between gap-2 text-[10px] text-slate-400 mb-0.5";
+                head.className = "flex items-center justify-between gap-3 text-[10px] text-slate-400 mb-0.5";
 
                 const who = document.createElement("span");
                 who.className = "font-semibold text-sky-300";
-                who.textContent = msg.senderName || "Foydalanuvchi";
+                who.textContent = msg.senderName || "Mehmon";
 
                 const tm = document.createElement("span");
                 tm.textContent = formatTime(msg.createdAt);
@@ -570,59 +697,109 @@
         async function saveOrUpdateWarehouseItem(name, quantity, note) {
             const cleanName = (name || "").trim();
             if (!cleanName) return;
-            if (!isDbReady || !db || !currentUserId) {
-                showNotice("Onlayn baza ulanmagan");
-                return;
+
+            const cleanQty = (quantity || "").trim();
+            const cleanNote = (note || "").trim();
+
+            if (isDbReady && db) {
+                try {
+                    if (editingItemId) {
+                        const docRef = doc(db, "artifacts", appId, "public", "data", "warehouse_items", editingItemId);
+                        await updateDoc(docRef, {
+                            name: cleanName,
+                            quantity: cleanQty,
+                            note: cleanNote,
+                            updatedBy: getAuthorName(),
+                            updatedAt: Date.now()
+                        });
+                        showNotice("Yangilandi");
+                    } else {
+                        const colRef = collection(db, "artifacts", appId, "public", "data", "warehouse_items");
+                        await addDoc(colRef, {
+                            name: cleanName,
+                            quantity: cleanQty,
+                            note: cleanNote,
+                            authorId: currentUserId,
+                            authorName: getAuthorName(),
+                            createdAt: Date.now()
+                        });
+                        showNotice("Omborga qo'shildi");
+                    }
+                    resetWarehouseForm();
+                    return;
+                } catch (_) {}
             }
 
-            try {
-                if (editingItemId) {
-                    const docRef = doc(db, "artifacts", appId, "public", "data", "warehouse_items", editingItemId);
-                    await updateDoc(docRef, {
-                        name: cleanName,
-                        quantity: (quantity || "").trim(),
-                        note: (note || "").trim(),
-                        updatedBy: getAuthorName(),
-                        updatedAt: Date.now()
-                    });
-                    resetWarehouseForm();
-                    showNotice("Yozuv yangilandi");
-                } else {
-                    const colRef = collection(db, "artifacts", appId, "public", "data", "warehouse_items");
-                    await addDoc(colRef, {
-                        name: cleanName,
-                        quantity: (quantity || "").trim(),
-                        note: (note || "").trim(),
-                        authorId: currentUserId,
-                        authorName: getAuthorName(),
-                        createdAt: Date.now()
-                    });
-                    resetWarehouseForm();
-                    showNotice("Omborga saqlandi");
-                }
-            } catch (_) {
-                showNotice("Saqlashda xatolik");
+            if (editingItemId) {
+                warehouseItems = warehouseItems.map((it) =>
+                    it.id === editingItemId
+                        ? { ...it, name: cleanName, quantity: cleanQty, note: cleanNote, updatedAt: Date.now() }
+                        : it
+                );
+                showNotice("Yangilandi");
+            } else {
+                warehouseItems.unshift({
+                    id: "wh-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                    name: cleanName,
+                    quantity: cleanQty,
+                    note: cleanNote,
+                    authorId: currentUserId,
+                    authorName: getAuthorName(),
+                    createdAt: Date.now()
+                });
+                showNotice("Omborga qo'shildi");
             }
+            writeLocalList(LOCAL_WH_KEY, warehouseItems);
+            resetWarehouseForm();
+            renderWarehouse();
+        }
+
+        function appendLocalChatMessage(cleanText) {
+            const newMsg = {
+                id: "msg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                text: cleanText,
+                senderId: currentUserId,
+                senderName: getAuthorName(),
+                createdAt: Date.now()
+            };
+            chatMessages = [...chatMessages, newMsg];
+            writeLocalList(LOCAL_CHAT_KEY, chatMessages);
+            renderChat();
         }
 
         async function sendChat(text) {
             const cleanText = (text || "").trim();
             if (!cleanText) return;
-            if (!isDbReady || !db || !currentUserId) {
-                showNotice("Chat ulanmagan");
+
+            if (isDbReady && db) {
+                try {
+                    const colRef = collection(db, "artifacts", appId, "public", "data", "chat_messages");
+                    await addDoc(colRef, {
+                        text: cleanText,
+                        senderId: currentUserId,
+                        senderName: getAuthorName(),
+                        createdAt: Date.now()
+                    });
+                    return;
+                } catch (_) {
+                    appendLocalChatMessage(cleanText);
+                    return;
+                }
+            }
+
+            appendLocalChatMessage(cleanText);
+        }
+
+        async function handleChatSubmit(e) {
+            if (e) e.preventDefault();
+            const val = (chatInput.value || "").trim();
+            if (!val) {
+                chatInput.focus();
                 return;
             }
-            try {
-                const colRef = collection(db, "artifacts", appId, "public", "data", "chat_messages");
-                await addDoc(colRef, {
-                    text: cleanText,
-                    senderId: currentUserId,
-                    senderName: getAuthorName(),
-                    createdAt: Date.now()
-                });
-            } catch (_) {
-                showNotice("Xabar yuborilmadi");
-            }
+            chatInput.value = "";
+            chatInput.focus();
+            await sendChat(val);
         }
 
         warehouseForm.addEventListener("submit", async (e) => {
@@ -633,20 +810,18 @@
         cancelEditBtn.addEventListener("click", resetWarehouseForm);
         warehouseSearch.addEventListener("input", renderWarehouse);
 
-        chatForm.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const val = chatInput.value;
-            if (!val.trim()) return;
-            chatInput.value = "";
-            await sendChat(val);
-        });
+        chatForm.addEventListener("submit", handleChatSubmit);
+        chatSendBtn.addEventListener("click", handleChatSubmit);
 
-        async function initRealtime() {
+        async function initStorage() {
+            warehouseItems = readLocalList(LOCAL_WH_KEY);
+            chatMessages = readLocalList(LOCAL_CHAT_KEY);
+            renderWarehouse();
+            renderChat();
+            setSyncStatus("local", "Tayyor (ochiq)");
+            userIdBadge.textContent = `ID: ${currentUserId}`;
+
             if (!firebaseConfig) {
-                setSyncStatus("error", "Baza sozlanmagan");
-                userIdBadge.textContent = "ID: offline";
-                renderWarehouse();
-                renderChat();
                 return;
             }
 
@@ -661,11 +836,10 @@
                     await signInAnonymously(auth);
                 }
 
-                currentUserId = auth.currentUser ? auth.currentUser.uid : crypto.randomUUID();
+                currentUserId = auth.currentUser ? auth.currentUser.uid : currentUserId;
                 isDbReady = true;
                 userIdBadge.textContent = `ID: ${currentUserId}`;
-                userIdBadge.title = currentUserId;
-                setSyncStatus("online", "Jonli baza");
+                setSyncStatus("online", "Jonli onlayn baza");
 
                 const whCol = collection(db, "artifacts", appId, "public", "data", "warehouse_items");
                 onSnapshot(
@@ -675,9 +849,10 @@
                         snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
                         list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                         warehouseItems = list;
+                        writeLocalList(LOCAL_WH_KEY, warehouseItems);
                         renderWarehouse();
                     },
-                    () => setSyncStatus("error", "Baza xatosi")
+                    () => setSyncStatus("local", "Mahalliy rejim")
                 );
 
                 const msgCol = collection(db, "artifacts", appId, "public", "data", "chat_messages");
@@ -687,169 +862,129 @@
                         const list = [];
                         snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
                         list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-                        chatMessages = list.slice(-100);
+                        chatMessages = list;
+                        writeLocalList(LOCAL_CHAT_KEY, chatMessages);
                         renderChat();
                     },
-                    () => setSyncStatus("error", "Chat xatosi")
+                    () => setSyncStatus("local", "Mahalliy rejim")
                 );
             } catch (_) {
-                setSyncStatus("error", "Ulanish xatosi");
-                userIdBadge.textContent = "ID: uzilgan";
-                renderWarehouse();
-                renderChat();
+                isDbReady = false;
+                setSyncStatus("local", "Tayyor (ochiq)");
+                userIdBadge.textContent = `ID: ${currentUserId}`;
             }
         }
 
-        initRealtime();
-
-        // =========================================================================
-        // 2. AVTO ISHLOVCHI KOD ILOVA (AUTO-RUN LIVE MINI APP)
-        // =========================================================================
+        // =====================================================================
+        // 3. AVTO KOD -> BUTUN EKRAN ILOVA
+        // =====================================================================
         const codeEditorArea = document.getElementById("codeEditorArea");
+        const codeEditorWrap = document.getElementById("codeEditorWrap");
+        const fullAppStage = document.getElementById("fullAppStage");
         const liveAppFrame = document.getElementById("liveAppFrame");
-        const runnerStateLabel = document.getElementById("runnerStateLabel");
         const runnerErrorBar = document.getElementById("runnerErrorBar");
-        const runNowBtn = document.getElementById("runNowBtn");
+        const editCodeBtn = document.getElementById("editCodeBtn");
         const sampleCodeBtn = document.getElementById("sampleCodeBtn");
         const clearCodeBtn = document.getElementById("clearCodeBtn");
 
-        const SAMPLE_MINI_APP = `<!DOCTYPE html>
-<html lang="uz">
-<head>
-  <meta charset="UTF-8" />
-  <style>
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-    }
-    .box {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 14px;
-      padding: 18px 22px;
-      text-align: center;
-      width: 90%;
-      max-width: 300px;
-    }
-    .val {
-      font-size: 28px;
-      font-weight: 800;
-      color: #38bdf8;
-      margin: 10px 0 14px;
-    }
-    button {
-      border: 0;
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-weight: 700;
-      cursor: pointer;
-      margin: 0 4px;
-      background: #0284c7;
-      color: #fff;
-    }
-    button.alt {
-      background: #334155;
-    }
-  </style>
-</head>
-<body>
-  <div class="box">
-    <div style="font-size:13px;color:#94a3b8;font-weight:600;">Tezkor Hisoblagich Ilova</div>
-    <div id="count" class="val">0</div>
-    <button onclick="change(1)">+1 Qo'shish</button>
-    <button class="alt" onclick="change(0)">Sifrlash</button>
+        const SAMPLE_RUNNER_CODE = `<div style="font-family:Inter,system-ui,sans-serif;padding:24px;max-width:520px;margin:0 auto;color:#0f172a;">
+  <h2 style="margin:0 0 12px;">Tezkor Ombor Hisoblagich</h2>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <input id="num1" type="number" value="25" style="width:110px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;" />
+    <span style="font-weight:700;">+</span>
+    <input id="num2" type="number" value="17" style="width:110px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;" />
+    <button onclick="addNums()" style="padding:10px 18px;border:0;border-radius:10px;background:#0284c7;color:#fff;font-weight:600;cursor:pointer;">Hisobla</button>
   </div>
-  <script>
-    let n = 0;
-    function change(d) {
-      n = d === 0 ? 0 : n + d;
-      document.getElementById("count").textContent = n;
-    }
-  <\/script>
-</body>
-</html>`;
+  <p id="res" style="margin-top:16px;font-size:18px;font-weight:700;color:#0f766e;">Jami: 42</p>
+</div>
+<script>
+  function addNums() {
+    const a = Number(document.getElementById('num1').value) || 0;
+    const b = Number(document.getElementById('num2').value) || 0;
+    document.getElementById('res').textContent = 'Jami: ' + (a + b);
+  }
+<\/script>`;
 
-        function buildRunnableHtml(rawCode) {
+        let codeDebounce = null;
+
+        function buildFullScreenDoc(raw) {
+            const code = (raw || "").trim();
+            if (!code) {
+                return `<!DOCTYPE html><html><body style="font-family:system-ui;padding:24px;color:#64748b;">Kod bo'sh.</body></html>`;
+            }
+            if (/<!doctype\s+html|<html[\s>]|<body[\s>]/i.test(code)) {
+                return code;
+            }
+            if (/<\/?[a-z][\s\S]*>/i.test(code)) {
+                return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;font-family:system-ui,-apple-system,sans-serif;}</style></head><body>${code}</body></html>`;
+            }
+            const safeJs = code.replace(/<\/script>/gi, "<\\/script>");
+            return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;padding:20px;font-family:system-ui,-apple-system,sans-serif;color:#0f172a;}</style></head><body><div id="app"></div><script>
+try {
+  ${safeJs}
+} catch (err) {
+  document.body.innerHTML = '<pre style="color:#b91c1c;background:#fef2f2;padding:14px;border-radius:10px;">' + (err && err.message ? err.message : err) + '</pre>';
+}
+<\/script></body></html>`;
+        }
+
+        function showEditorMode() {
+            fullAppStage.classList.add("hidden");
+            codeEditorWrap.classList.remove("hidden");
+            editCodeBtn.classList.add("hidden");
+            runnerErrorBar.classList.add("hidden");
+            codeEditorArea.focus();
+        }
+
+        function launchFullScreenApp(rawCode) {
             const trimmed = (rawCode || "").trim();
             if (!trimmed) {
-                return `<!DOCTYPE html><html lang="uz"><body style="margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui;background:#f8fafc;color:#64748b;font-size:13px;">Kod qo'ysangiz, ilova shu yerda avtomatik ishlaydi.</body></html>`;
+                showEditorMode();
+                return;
             }
-            const errorBridgeScript = `<script>
-window.addEventListener("error", function(ev) {
-  parent.postMessage({ __kodIlovaError: ev.message || "Kod xatoligi" }, "*");
-});
-window.addEventListener("unhandledrejection", function(ev) {
-  var reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : "Asinxron xatolik";
-  parent.postMessage({ __kodIlovaError: reason }, "*");
-});
-<\/script>`;
-            const lower = trimmed.toLowerCase();
-            if (lower.includes("<html") || lower.includes("<!doctype")) {
-                if (lower.includes("<head")) {
-                    return trimmed.replace(/<head([^>]*)>/i, "<head$1>" + errorBridgeScript);
-                }
-                return errorBridgeScript + trimmed;
-            }
-            return `<!DOCTYPE html>
-<html lang="uz">
-<head>
-  <meta charset="UTF-8" />
-  <style>body { margin: 0; padding: 12px; font-family: system-ui, -apple-system, sans-serif; }</style>
-  ${errorBridgeScript}
-</head>
-<body>
-  ${trimmed}
-</body>
-</html>`;
-        }
-
-        window.addEventListener("message", (event) => {
-            if (event.data && typeof event.data.__kodIlovaError === "string") {
-                runnerErrorBar.textContent = "Xato: " + event.data.__kodIlovaError;
-                runnerErrorBar.classList.remove("hidden");
-                runnerStateLabel.textContent = "Xatolik";
-            }
-        });
-
-        let autoRunTimer = null;
-        function runCodeImmediately() {
             runnerErrorBar.textContent = "";
             runnerErrorBar.classList.add("hidden");
-            const htmlDoc = buildRunnableHtml(codeEditorArea.value);
-            liveAppFrame.srcdoc = htmlDoc;
-            runnerStateLabel.textContent = codeEditorArea.value.trim() ? "Avto ishga tushdi" : "Bo'sh";
+            codeEditorWrap.classList.add("hidden");
+            fullAppStage.classList.remove("hidden");
+            editCodeBtn.classList.remove("hidden");
+            liveAppFrame.srcdoc = buildFullScreenDoc(trimmed);
         }
 
-        function scheduleAutoRun() {
-            runnerStateLabel.textContent = "Yangilanmoqda...";
-            if (autoRunTimer) clearTimeout(autoRunTimer);
-            autoRunTimer = setTimeout(runCodeImmediately, 140);
-        }
+        codeEditorArea.addEventListener("paste", () => {
+            setTimeout(() => {
+                if (codeEditorArea.value.trim()) {
+                    launchFullScreenApp(codeEditorArea.value);
+                }
+            }, 35);
+        });
 
-        codeEditorArea.addEventListener("input", scheduleAutoRun);
-        codeEditorArea.addEventListener("paste", scheduleAutoRun);
-        runNowBtn.addEventListener("click", runCodeImmediately);
+        codeEditorArea.addEventListener("input", () => {
+            if (codeDebounce) clearTimeout(codeDebounce);
+            const val = codeEditorArea.value.trim();
+            if (!val) return;
+            codeDebounce = setTimeout(() => {
+                if (val.includes("<") || val.includes("function") || val.includes("=>") || val.includes("document.")) {
+                    launchFullScreenApp(codeEditorArea.value);
+                }
+            }, 700);
+        });
+
+        editCodeBtn.addEventListener("click", showEditorMode);
 
         sampleCodeBtn.addEventListener("click", () => {
-            codeEditorArea.value = SAMPLE_MINI_APP;
-            runCodeImmediately();
-            showNotice("Namuna kod ilova ishga tushdi");
+            codeEditorArea.value = SAMPLE_RUNNER_CODE;
+            launchFullScreenApp(SAMPLE_RUNNER_CODE);
+            showNotice("Namuna ilova butun ekranda ochildi");
         });
 
         clearCodeBtn.addEventListener("click", () => {
             codeEditorArea.value = "";
-            runCodeImmediately();
+            liveAppFrame.srcdoc = "";
+            showEditorMode();
+            showNotice("Kod tozalandi");
         });
 
-        // Boshlang'ich holatda namuna kod ilovani darhol ishga tushirish
-        codeEditorArea.value = SAMPLE_MINI_APP;
-        runCodeImmediately();
+        initStorage();
     </script>
 </body>
 </html>
