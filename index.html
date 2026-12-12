@@ -195,7 +195,7 @@ HTML
                         id="warehouseCount"
                         class="tabular-num text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/25"
                     >0</span>
-                    <span class="text-[11px] text-emerald-400/90 hidden sm:inline">Ochiq kirish — xohlagan narsani qo'shing</span>
+                    <span class="text-[11px] text-emerald-400/90 hidden sm:inline">Hamma yozgan narsani hamma ko'radi</span>
                 </div>
                 <input
                     type="search"
@@ -258,7 +258,7 @@ HTML
                 <div class="flex items-center gap-2">
                     <h2 class="text-sm sm:text-base font-bold text-white">Onlayn Chat</h2>
                     <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/25">
-                        Hamma uchun ochiq
+                        Bir kishi yozganini boshqalar ham ko'radi
                     </span>
                 </div>
                 <div class="flex items-center gap-1.5">
@@ -384,8 +384,6 @@ HTML
         const viewChat = document.getElementById("viewChat");
         const viewRunner = document.getElementById("viewRunner");
 
-        let activeTab = "warehouse";
-
         function dismissSplash() {
             if (!splashScreen || splashScreen.classList.contains("hidden")) return;
             splashScreen.classList.add("fade-out");
@@ -398,8 +396,6 @@ HTML
         setTimeout(dismissSplash, 2000);
 
         function switchTab(tabName) {
-            activeTab = tabName;
-
             viewWarehouse.classList.toggle("hidden", tabName !== "warehouse");
             viewChat.classList.toggle("hidden", tabName !== "chat");
             viewRunner.classList.toggle("hidden", tabName !== "runner");
@@ -427,14 +423,14 @@ HTML
         quickRunnerBox.addEventListener("click", () => switchTab("runner"));
 
         // =====================================================================
-        // 2. OCHIQ ONLAYN BAZA (FIRESTORE + MAHALLIY ZAXIRA) — OMBOR VA CHAT
+        // 2. UMUMIY ONLAYN BAZA (FIRESTORE) + MAHALLIY ZAXIRA
         // =====================================================================
-        const appId = typeof __app_id !== "undefined" ? __app_id : "beco-ombor-open";
+        const appId = typeof __app_id !== "undefined" ? __app_id : "beco-ombor-shared";
         const firebaseConfig = typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null;
         const initialAuthToken = typeof __initial_auth_token !== "undefined" ? __initial_auth_token : null;
 
-        const LOCAL_WH_KEY = "beco_ombor_warehouse_v1";
-        const LOCAL_CHAT_KEY = "beco_ombor_chat_v1";
+        const LOCAL_WH_KEY = "beco_ombor_shared_wh_v1";
+        const LOCAL_CHAT_KEY = "beco_ombor_shared_chat_v1";
 
         const syncDot = document.getElementById("syncDot");
         const syncText = document.getElementById("syncText");
@@ -459,7 +455,7 @@ HTML
         const chatSendBtn = document.getElementById("chatSendBtn");
 
         let db = null;
-        let currentUserId = "open-" + Math.random().toString(36).slice(2, 8);
+        let currentUserId = "user-" + Math.random().toString(36).slice(2, 8);
         let isDbReady = false;
         let editingItemId = null;
         let warehouseItems = [];
@@ -482,9 +478,9 @@ HTML
             if (mode === "online") {
                 syncDot.classList.add("bg-emerald-400");
             } else if (mode === "local") {
-                syncDot.classList.add("bg-sky-400");
-            } else {
                 syncDot.classList.add("bg-amber-400");
+            } else {
+                syncDot.classList.add("bg-rose-400");
             }
         }
 
@@ -507,7 +503,7 @@ HTML
         function getAuthorName() {
             const custom = (chatSenderName.value || "").trim();
             if (custom) return custom;
-            return `Mehmon-${currentUserId.slice(-4)}`;
+            return `Foydalanuvchi-${currentUserId.slice(-4)}`;
         }
 
         function formatTime(ms) {
@@ -591,7 +587,7 @@ HTML
                     meta.appendChild(noteEl);
                 }
                 const byEl = document.createElement("span");
-                byEl.textContent = `${item.authorName || "Mehmon"} • ${formatTime(item.createdAt)}`;
+                byEl.textContent = `${item.authorName || "Foydalanuvchi"} • ${formatTime(item.createdAt)}`;
                 meta.appendChild(byEl);
 
                 info.appendChild(top);
@@ -673,7 +669,7 @@ HTML
 
                 const who = document.createElement("span");
                 who.className = "font-semibold text-sky-300";
-                who.textContent = msg.senderName || "Mehmon";
+                who.textContent = msg.senderName || "Foydalanuvchi";
 
                 const tm = document.createElement("span");
                 tm.textContent = formatTime(msg.createdAt);
@@ -712,7 +708,7 @@ HTML
                             updatedBy: getAuthorName(),
                             updatedAt: Date.now()
                         });
-                        showNotice("Yangilandi");
+                        showNotice("Onlayn yangilandi");
                     } else {
                         const colRef = collection(db, "artifacts", appId, "public", "data", "warehouse_items");
                         await addDoc(colRef, {
@@ -723,11 +719,13 @@ HTML
                             authorName: getAuthorName(),
                             createdAt: Date.now()
                         });
-                        showNotice("Omborga qo'shildi");
+                        showNotice("Onlayn omborga qo'shildi");
                     }
                     resetWarehouseForm();
                     return;
-                } catch (_) {}
+                } catch (_) {
+                    showNotice("Onlayn baza xatosi — mahalliy saqlandi");
+                }
             }
 
             if (editingItemId) {
@@ -747,7 +745,7 @@ HTML
                     authorName: getAuthorName(),
                     createdAt: Date.now()
                 });
-                showNotice("Omborga qo'shildi");
+                showNotice("Qo'shildi");
             }
             writeLocalList(LOCAL_WH_KEY, warehouseItems);
             resetWarehouseForm();
@@ -818,7 +816,7 @@ HTML
             chatMessages = readLocalList(LOCAL_CHAT_KEY);
             renderWarehouse();
             renderChat();
-            setSyncStatus("local", "Tayyor (ochiq)");
+            setSyncStatus("local", "Mahalliy baza");
             userIdBadge.textContent = `ID: ${currentUserId}`;
 
             if (!firebaseConfig) {
@@ -839,7 +837,7 @@ HTML
                 currentUserId = auth.currentUser ? auth.currentUser.uid : currentUserId;
                 isDbReady = true;
                 userIdBadge.textContent = `ID: ${currentUserId}`;
-                setSyncStatus("online", "Jonli onlayn baza");
+                setSyncStatus("online", "Jonli onlayn baza (umumiy)");
 
                 const whCol = collection(db, "artifacts", appId, "public", "data", "warehouse_items");
                 onSnapshot(
@@ -852,7 +850,7 @@ HTML
                         writeLocalList(LOCAL_WH_KEY, warehouseItems);
                         renderWarehouse();
                     },
-                    () => setSyncStatus("local", "Mahalliy rejim")
+                    () => setSyncStatus("error", "Onlayn baza ulanmadi")
                 );
 
                 const msgCol = collection(db, "artifacts", appId, "public", "data", "chat_messages");
@@ -866,11 +864,11 @@ HTML
                         writeLocalList(LOCAL_CHAT_KEY, chatMessages);
                         renderChat();
                     },
-                    () => setSyncStatus("local", "Mahalliy rejim")
+                    () => setSyncStatus("error", "Chat bazasi ulanmadi")
                 );
             } catch (_) {
                 isDbReady = false;
-                setSyncStatus("local", "Tayyor (ochiq)");
+                setSyncStatus("local", "Mahalliy baza");
                 userIdBadge.textContent = `ID: ${currentUserId}`;
             }
         }
