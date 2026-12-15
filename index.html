@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Beco ombor </title>
+    <title>Beco ombor</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -437,7 +437,9 @@
             CLIENT_ID: "beco_ombor_client_id_v3",
             WAREHOUSE: "beco_ombor_warehouse_v3",
             CHAT: "beco_ombor_chat_v3",
-            RUNNER_CODE: "beco_ombor_runner_code_v3"
+            RUNNER_CODE: "beco_ombor_runner_code_v3",
+            DELETED_WH: "beco_ombor_deleted_wh_v3",
+            DELETED_CHAT: "beco_ombor_deleted_chat_v3"
         };
 
         const appId = typeof __app_id !== "undefined" ? __app_id : "beco-ombor-live-room-v1";
@@ -508,18 +510,56 @@
         let savedUserName = "";
         let warehouseMap = new Map();
         let chatMap = new Map();
+        let deletedWarehouseMap = new Map();
+        let deletedChatMap = new Map();
         let editingItemId = null;
         let editingChatId = null;
         let activeMenuId = null;
         let toastTimer = null;
 
-        function getOrCreateClientId() {
-            try {
-                let id = localStorage.getItem(STORAGE_KEYS.CLIENT_ID);
-                if (!id) {
-                    id = "pc-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
-                    localStorage.setItem(STORAGE_KEYS.CLIENT_ID, id);
+        function loadDeletedTombstones() {
+            const whArr = readJson(STORAGE_KEYS.DELETED_WH, []);
+            whArr.forEach((entry) => {
+                if (entry && entry.id) {
+                    deletedWarehouseMap.set(entry.id, Number(entry.deletedAt || Date.now()));
                 }
+            });
+            const chArr = readJson(STORAGE_KEYS.DELETED_CHAT, []);
+            chArr.forEach((entry) => {
+                if (entry && entry.id) {
+                    deletedChatMap.set(entry.id, Number(entry.deletedAt || Date.now()));
+                }
+            });
+        }
+
+        function saveDeletedTombstones() {
+            const whList = Array.from(deletedWarehouseMap.entries())
+                .slice(-500)
+                .map(([id, deletedAt]) => ({ id, deletedAt }));
+            const chList = Array.from(deletedChatMap.entries())
+                .slice(-500)
+                .map(([id, deletedAt]) => ({ id, deletedAt }));
+            writeJson(STORAGE_KEYS.DELETED_WH, whList);
+            writeJson(STORAGE_KEYS.DELETED_CHAT, chList);
+        }
+
+        function markDeleted(type, id, deletedAt = Date.now()) {
+            if (!id) return;
+            const ts = Number(deletedAt || Date.now());
+            if (type === "warehouse") {
+                deletedWarehouseMap.set(id, ts);
+            } else {
+                deletedChatMap.set(id, ts);
+            }
+            saveDeletedTombstones();
+        }
+
+        function isDeletedAtOrBefore(type, id, itemTs = 0) {
+            if (!id) return false;
+            const delTs = type === "warehouse" ? deletedWarehouseMap.get(id) : deletedChatMap.get(id);
+            if (!delTs) return false;
+            return Number(itemTs || 0) <= Number(delTs);
+        }
                 return id;
             } catch (_) {
                 return "pc-" + Math.random().toString(36).slice(2, 9);
@@ -689,7 +729,7 @@
         // =====================================================================
         function getSortedWarehouse() {
             return Array.from(warehouseMap.values())
-                .filter((it) => it && !it.deleted && it.name)
+                .filter((it) => it && !it.deleted && it.name && !isDeletedAtOrBefore("warehouse", it.id, it.updatedAt || it.createdAt || 0))
                 .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         }
 
@@ -721,16 +761,18 @@
             if (!item || !item.id) return;
             activeMenuId = null;
             const targetId = item.id;
+            const delTs = Date.now();
+            markDeleted("warehouse", targetId, delTs);
             warehouseMap.delete(targetId);
             persistWarehouseLocal();
             if (editingItemId === targetId) resetWarehouseForm();
             renderWarehouse();
 
             if (gunRoot) {
-                gunRoot.get("warehouse").get(targetId).put({ deleted: true, updatedAt: Date.now() });
+                gunRoot.get("warehouse").get(targetId).put({ id: targetId, deleted: true, deletedAt: delTs, updatedAt: delTs });
             }
             if (mqttClient && isMqttConnected) {
-                mqttClient.publish(MQTT_TOPIC_WAREHOUSE, JSON.stringify({ id: targetId, deleted: true, updatedAt: Date.now() }));
+                mqttClient.publish(MQTT_TOPIC_WAREHOUSE, JSON.stringify({ id: targetId, deleted: true, deletedAt: delTs, updatedAt: delTs }));
             }
             if (isFirebaseReady && db && item.fbId) {
                 try {
@@ -959,7 +1001,7 @@
         // =====================================================================
         function getSortedChat() {
             return Array.from(chatMap.values())
-                .filter((m) => m && !m.deleted && m.text)
+                .filter((m) => m && !m.deleted && m.text && !isDeletedAtOrBefore("chat", m.id, m.updatedAt || m.createdAt || 0))
                 .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
         }
 
@@ -986,15 +1028,17 @@
                 chatSendBtn.textContent = "Yuborish";
             }
             const targetId = msg.id;
+            const delTs = Date.now();
+            markDeleted("chat", targetId, delTs);
             chatMap.delete(targetId);
             persistChatLocal();
             renderChat();
 
             if (gunRoot) {
-                gunRoot.get("chat").get(targetId).put({ deleted: true, updatedAt: Date.now() });
+                gunRoot.get("chat").get(targetId).put({ id: targetId, deleted: true, deletedAt: delTs, updatedAt: delTs });
             }
             if (mqttClient && isMqttConnected) {
-                mqttClient.publish(MQTT_TOPIC_CHAT, JSON.stringify({ id: targetId, deleted: true, updatedAt: Date.now() }));
+                mqttClient.publish(MQTT_TOPIC_CHAT, JSON.stringify({ id: targetId, deleted: true, deletedAt: delTs, updatedAt: delTs }));
             }
             if (isFirebaseReady && db && msg.fbId) {
                 try {
@@ -1094,7 +1138,9 @@
 
         function receiveIncomingChatMessage(msg) {
             if (!msg || !msg.id) return;
+            const incomingTs = Number(msg.updatedAt || msg.createdAt || Date.now());
             if (msg.deleted) {
+                markDeleted("chat", msg.id, Number(msg.deletedAt || incomingTs));
                 if (chatMap.has(msg.id)) {
                     chatMap.delete(msg.id);
                     persistChatLocal();
@@ -1102,10 +1148,17 @@
                 }
                 return;
             }
+            if (isDeletedAtOrBefore("chat", msg.id, incomingTs)) {
+                return;
+            }
             if (!msg.text) return;
             const prev = chatMap.get(msg.id);
+            const prevTs = prev ? Number(prev.updatedAt || prev.createdAt || 0) : 0;
+            if (prev && incomingTs < prevTs) {
+                return;
+            }
             const isNew = !prev;
-            const isUpdated = Boolean(prev && msg.updatedAt && msg.updatedAt > (prev.updatedAt || 0));
+            const isUpdated = Boolean(prev && incomingTs > prevTs);
 
             chatMap.set(msg.id, { ...(prev || {}), ...msg, deleted: false });
             persistChatLocal();
@@ -1122,7 +1175,9 @@
 
         function receiveIncomingWarehouseItem(data) {
             if (!data || !data.id) return;
+            const incomingTs = Number(data.updatedAt || data.createdAt || Date.now());
             if (data.deleted) {
+                markDeleted("warehouse", data.id, Number(data.deletedAt || incomingTs));
                 if (warehouseMap.has(data.id)) {
                     warehouseMap.delete(data.id);
                     persistWarehouseLocal();
@@ -1130,9 +1185,16 @@
                 }
                 return;
             }
+            if (isDeletedAtOrBefore("warehouse", data.id, incomingTs)) {
+                return;
+            }
             if (!data.name) return;
             const prev = warehouseMap.get(data.id) || {};
-            if (prev.updatedAt && data.updatedAt && prev.updatedAt >= data.updatedAt && prev.name === data.name) {
+            const prevTs = Number(prev.updatedAt || prev.createdAt || 0);
+            if (prev.id && incomingTs < prevTs) {
+                return;
+            }
+            if (prev.id && incomingTs === prevTs && prev.name === data.name && prev.quantity === data.quantity && prev.note === data.note) {
                 return;
             }
             warehouseMap.set(data.id, {
@@ -1144,7 +1206,7 @@
                 senderId: String(data.senderId || ""),
                 authorName: String(data.authorName || "Mehmon"),
                 createdAt: Number(data.createdAt || Date.now()),
-                updatedAt: Number(data.updatedAt || 0),
+                updatedAt: Number(data.updatedAt || data.createdAt || Date.now()),
                 deleted: false
             });
             persistWarehouseLocal();
@@ -1364,14 +1426,19 @@
         }
 
         async function initRealtimeSync() {
-            // Mahalliy xotiradan tezkor yuklash
+            // Mahalliy xotiradan o'chirilgan ro'yxat va tezkor ma'lumotlarni yuklash
+            loadDeletedTombstones();
             const localWh = readJson(STORAGE_KEYS.WAREHOUSE, []);
             localWh.forEach((it) => {
-                if (it && it.id) warehouseMap.set(it.id, it);
+                if (it && it.id && !isDeletedAtOrBefore("warehouse", it.id, it.updatedAt || it.createdAt || 0)) {
+                    warehouseMap.set(it.id, it);
+                }
             });
             const localCh = readJson(STORAGE_KEYS.CHAT, []);
             localCh.forEach((m) => {
-                if (m && m.id) chatMap.set(m.id, m);
+                if (m && m.id && !isDeletedAtOrBefore("chat", m.id, m.updatedAt || m.createdAt || 0)) {
+                    chatMap.set(m.id, m);
+                }
             });
 
             renderWarehouse();
@@ -1408,10 +1475,8 @@
                         const data = d.data();
                         const id = data.id || d.id;
                         const prev = warehouseMap.get(id) || {};
-                        warehouseMap.set(id, { ...prev, ...data, id, fbId: d.id });
+                        receiveIncomingWarehouseItem({ ...prev, ...data, id, fbId: d.id });
                     });
-                    persistWarehouseLocal();
-                    renderWarehouse();
                 });
 
                 const msgCol = collection(db, "artifacts", appId, "public", "data", "chat_messages");
@@ -1419,7 +1484,8 @@
                     snap.forEach((d) => {
                         const data = d.data();
                         const id = data.id || d.id;
-                        receiveIncomingChatMessage({ ...data, id });
+                        const prev = chatMap.get(id) || {};
+                        receiveIncomingChatMessage({ ...prev, ...data, id, fbId: d.id });
                     });
                 });
             } catch (_) {
