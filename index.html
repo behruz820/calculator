@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Beco ombor — Jonli Ombor, Chat va Kod Ilova</title>
+    <title>Beco ombor </title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -413,6 +413,8 @@
 
     <!-- Real vaqt P2P/Relay sinxronizatsiya zaxirasi (Firebase bo'lmagan muhitlarda ham ikki kompyuter orasida jonli chat va ombor ishlashi uchun) -->
     <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
+    <!-- Tezkor WebSocket MQTT jonli aloqa (ikkita kompyuter o'rtasida kechikishsiz xabar almashish uchun) -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -492,8 +494,15 @@
         let db = null;
         let isFirebaseReady = false;
         let gunRoot = null;
+        let mqttClient = null;
+        let isMqttConnected = false;
         let activeTab = "warehouse";
         let unreadCount = 0;
+
+        const MQTT_TOPIC_CHAT = `beco_ombor_live_v3/${appId}/chat`;
+        const MQTT_TOPIC_WAREHOUSE = `beco_ombor_live_v3/${appId}/warehouse`;
+        const MQTT_TOPIC_SYNC_REQ = `beco_ombor_live_v3/${appId}/sync_req`;
+        const MQTT_TOPIC_SYNC_RES = `beco_ombor_live_v3/${appId}/sync_res`;
 
         let clientId = getOrCreateClientId();
         let savedUserName = "";
@@ -547,7 +556,7 @@
             if (mode === "online") {
                 syncDot.classList.add("bg-emerald-400");
             } else if (mode === "relay") {
-                syncDot.classList.add("bg-sky-400");
+                syncDot.classList.add("bg-emerald-400");
             } else {
                 syncDot.classList.add("bg-amber-400");
             }
@@ -799,6 +808,9 @@
                     if (gunRoot) {
                         gunRoot.get("warehouse").get(targetId).put({ deleted: true, updatedAt: Date.now() });
                     }
+                    if (mqttClient && isMqttConnected) {
+                        mqttClient.publish(MQTT_TOPIC_WAREHOUSE, JSON.stringify({ id: targetId, deleted: true, updatedAt: Date.now() }));
+                    }
                     if (isFirebaseReady && db && item.fbId) {
                         try {
                             const ref = doc(db, "artifacts", appId, "public", "data", "warehouse_items", item.fbId);
@@ -855,6 +867,18 @@
                         deleted: false
                     });
                 }
+                if (mqttClient && isMqttConnected) {
+                    mqttClient.publish(MQTT_TOPIC_WAREHOUSE, JSON.stringify({
+                        id: targetId,
+                        name: cleanName,
+                        quantity: cleanQty,
+                        note: cleanNote,
+                        authorName: updated.authorName || author,
+                        createdAt: updated.createdAt || now,
+                        updatedAt: now,
+                        deleted: false
+                    }));
+                }
                 if (isFirebaseReady && db && existing.fbId) {
                     try {
                         const docRef = doc(db, "artifacts", appId, "public", "data", "warehouse_items", existing.fbId);
@@ -889,6 +913,9 @@
 
             if (gunRoot) {
                 gunRoot.get("warehouse").get(itemId).put(newItem);
+            }
+            if (mqttClient && isMqttConnected) {
+                mqttClient.publish(MQTT_TOPIC_WAREHOUSE, JSON.stringify(newItem));
             }
             if (isFirebaseReady && db) {
                 try {
@@ -979,9 +1006,40 @@
                 updateUnreadUI();
             }
 
-            if (activeTab === "chat") {
+            if (isNew && activeTab === "chat") {
                 renderChat();
             }
+        }
+
+        function receiveIncomingWarehouseItem(data) {
+            if (!data || !data.id) return;
+            if (data.deleted) {
+                if (warehouseMap.has(data.id)) {
+                    warehouseMap.delete(data.id);
+                    persistWarehouseLocal();
+                    renderWarehouse();
+                }
+                return;
+            }
+            if (!data.name) return;
+            const prev = warehouseMap.get(data.id) || {};
+            if (prev.updatedAt && data.updatedAt && prev.updatedAt >= data.updatedAt && prev.name === data.name) {
+                return;
+            }
+            warehouseMap.set(data.id, {
+                ...prev,
+                id: data.id,
+                name: String(data.name),
+                quantity: String(data.quantity || ""),
+                note: String(data.note || ""),
+                senderId: String(data.senderId || ""),
+                authorName: String(data.authorName || "Mehmon"),
+                createdAt: Number(data.createdAt || Date.now()),
+                updatedAt: Number(data.updatedAt || 0),
+                deleted: false
+            });
+            persistWarehouseLocal();
+            renderWarehouse();
         }
 
         async function sendChat(rawText) {
@@ -1004,7 +1062,12 @@
             persistChatLocal();
             renderChat();
 
-            // 2) Boshqa kompyuterlarga jonli (yangilashsiz) uzatish
+            // 2) Boshqa kompyuterlarga jonli (yangilashsiz) uzatish — MQTT WebSocket + Gun + Firebase
+            if (mqttClient && isMqttConnected) {
+                try {
+                    mqttClient.publish(MQTT_TOPIC_CHAT, JSON.stringify(msgObj));
+                } catch (_) {}
+            }
             if (gunRoot) {
                 gunRoot.get("chat").get(msgId).put(msgObj);
             }
@@ -1032,8 +1095,80 @@
         chatSendBtn.addEventListener("click", submitChatForm);
 
         // =====================================================================
-        // 6. REAL VAQT SINXRONIZATSIYA (GUN RELAY + FIRESTORE + BROADCAST)
+        // 6. REAL VAQT SINXRONIZATSIYA (MQTT WEBSOCKET + GUN RELAY + FIRESTORE)
         // =====================================================================
+        function initMqttLiveBroker() {
+            if (typeof window.mqtt !== "object" || typeof window.mqtt.connect !== "function") return;
+            try {
+                mqttClient = window.mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
+                    clientId: "beco_" + clientId + "_" + Math.random().toString(36).slice(2, 5),
+                    clean: true,
+                    reconnectPeriod: 2500,
+                    connectTimeout: 8000
+                });
+
+                mqttClient.on("connect", () => {
+                    isMqttConnected = true;
+                    if (!isFirebaseReady) {
+                        setSyncStatus("relay", "Jonli onlayn tarmoq (barcha kompyuterlar)");
+                    }
+                    mqttClient.subscribe([
+                        MQTT_TOPIC_CHAT,
+                        MQTT_TOPIC_WAREHOUSE,
+                        MQTT_TOPIC_SYNC_REQ,
+                        MQTT_TOPIC_SYNC_RES
+                    ]);
+
+                    // Yangi kirgan kompyuter boshqa onlayn kompyuterlardan oxirgi yozuvlarni so'raydi
+                    mqttClient.publish(MQTT_TOPIC_SYNC_REQ, JSON.stringify({ from: clientId, ts: Date.now() }));
+                });
+
+                mqttClient.on("reconnect", () => {
+                    if (!isFirebaseReady) {
+                        setSyncStatus("local", "Qayta ulanmoqda...");
+                    }
+                });
+
+                mqttClient.on("offline", () => {
+                    isMqttConnected = false;
+                });
+
+                mqttClient.on("message", (topic, payload) => {
+                    try {
+                        const data = JSON.parse(payload.toString());
+                        if (!data) return;
+
+                        if (topic === MQTT_TOPIC_CHAT) {
+                            receiveIncomingChatMessage({
+                                id: String(data.id || ""),
+                                text: String(data.text || ""),
+                                senderId: String(data.senderId || ""),
+                                senderName: String(data.senderName || "Mehmon"),
+                                createdAt: Number(data.createdAt || Date.now())
+                            });
+                        } else if (topic === MQTT_TOPIC_WAREHOUSE) {
+                            receiveIncomingWarehouseItem(data);
+                        } else if (topic === MQTT_TOPIC_SYNC_REQ && data.from !== clientId) {
+                            // Boshqa kompyuter yangi kirdi: unga mavjud chat va ombor tarixini yuboramiz
+                            const historyPayload = {
+                                to: data.from,
+                                chat: getSortedChat().slice(-80),
+                                warehouse: getSortedWarehouse().slice(0, 80)
+                            };
+                            mqttClient.publish(MQTT_TOPIC_SYNC_RES, JSON.stringify(historyPayload));
+                        } else if (topic === MQTT_TOPIC_SYNC_RES && data.to === clientId) {
+                            if (Array.isArray(data.chat)) {
+                                data.chat.forEach((m) => receiveIncomingChatMessage(m));
+                            }
+                            if (Array.isArray(data.warehouse)) {
+                                data.warehouse.forEach((w) => receiveIncomingWarehouseItem(w));
+                            }
+                        }
+                    } catch (_) {}
+                });
+            } catch (_) {}
+        }
+
         function initGunLiveRelay() {
             if (typeof window.Gun !== "function") return;
             try {
@@ -1063,33 +1198,10 @@
                 gunRoot.get("warehouse").map().on((data, key) => {
                     if (!data) return;
                     const id = data.id || key;
-                    if (data.deleted) {
-                        if (warehouseMap.has(id)) {
-                            warehouseMap.delete(id);
-                            persistWarehouseLocal();
-                            renderWarehouse();
-                        }
-                        return;
-                    }
-                    if (!data.name) return;
-                    const prev = warehouseMap.get(id) || {};
-                    warehouseMap.set(id, {
-                        ...prev,
-                        id,
-                        name: String(data.name),
-                        quantity: String(data.quantity || ""),
-                        note: String(data.note || ""),
-                        senderId: String(data.senderId || ""),
-                        authorName: String(data.authorName || "Mehmon"),
-                        createdAt: Number(data.createdAt || Date.now()),
-                        updatedAt: Number(data.updatedAt || 0),
-                        deleted: false
-                    });
-                    persistWarehouseLocal();
-                    renderWarehouse();
+                    receiveIncomingWarehouseItem({ ...data, id });
                 });
 
-                if (!isFirebaseReady) {
+                if (!isFirebaseReady && !isMqttConnected) {
                     setSyncStatus("relay", "Jonli tarmoq (barcha kompyuterlar)");
                 }
             } catch (_) {}
@@ -1109,10 +1221,13 @@
             renderWarehouse();
             renderChat();
 
-            // 1-kanal: Real vaqt P2P Relay (hech qanday sozlamasiz ham barcha kompyuterlarda ishlaydi)
+            // 1-kanal: Tezkor MQTT WebSocket broker (ikkita kompyuter orasida lahzada ishlaydi)
+            initMqttLiveBroker();
+
+            // 2-kanal: Real vaqt P2P Relay (zaxira tarmoq)
             initGunLiveRelay();
 
-            // 2-kanal: Firebase Firestore (agar muhitda ulangan bo'lsa)
+            // 3-kanal: Firebase Firestore (agar muhitda ulangan bo'lsa)
             if (!firebaseConfig) {
                 return;
             }
