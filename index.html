@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Beco ombor </title>
+    <title>Beco ombor — Jonli Ombor, Chat va Kod Ilova</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -509,6 +509,8 @@
         let warehouseMap = new Map();
         let chatMap = new Map();
         let editingItemId = null;
+        let editingChatId = null;
+        let activeMenuId = null;
         let toastTimer = null;
 
         function getOrCreateClientId() {
@@ -705,6 +707,7 @@
         }
 
         function startEditingItem(item) {
+            activeMenuId = null;
             editingItemId = item.id;
             itemNameInput.value = item.name || "";
             itemQtyInput.value = item.quantity || "";
@@ -712,6 +715,30 @@
             warehouseSubmitBtn.textContent = "Yangilash";
             editModeBar.classList.remove("hidden");
             itemNameInput.focus();
+        }
+
+        async function deleteWarehouseItem(item) {
+            if (!item || !item.id) return;
+            activeMenuId = null;
+            const targetId = item.id;
+            warehouseMap.delete(targetId);
+            persistWarehouseLocal();
+            if (editingItemId === targetId) resetWarehouseForm();
+            renderWarehouse();
+
+            if (gunRoot) {
+                gunRoot.get("warehouse").get(targetId).put({ deleted: true, updatedAt: Date.now() });
+            }
+            if (mqttClient && isMqttConnected) {
+                mqttClient.publish(MQTT_TOPIC_WAREHOUSE, JSON.stringify({ id: targetId, deleted: true, updatedAt: Date.now() }));
+            }
+            if (isFirebaseReady && db && item.fbId) {
+                try {
+                    const ref = doc(db, "artifacts", appId, "public", "data", "warehouse_items", item.fbId);
+                    await deleteDoc(ref);
+                } catch (_) {}
+            }
+            showNotice("O'chirildi");
         }
 
         function renderWarehouse() {
@@ -739,7 +766,10 @@
             filtered.forEach((item) => {
                 const row = document.createElement("div");
                 row.className =
-                    "rounded-xl bg-slate-950/80 border border-slate-800/90 hover:border-slate-700 px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition";
+                    "rounded-xl bg-slate-950/80 border border-slate-800/90 hover:border-slate-700 px-3 py-2.5 flex flex-col gap-2 transition cursor-pointer select-none";
+
+                const topRow = document.createElement("div");
+                topRow.className = "flex flex-col sm:flex-row sm:items-center justify-between gap-2";
 
                 const info = document.createElement("div");
                 info.className = "min-w-0 flex-1";
@@ -774,58 +804,54 @@
                 info.appendChild(top);
                 info.appendChild(meta);
 
-                const actions = document.createElement("div");
-                actions.className = "flex items-center gap-1.5 shrink-0";
-
-                const editBtn = document.createElement("button");
-                editBtn.type = "button";
-                editBtn.className = "px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-amber-200 transition cursor-pointer";
-                editBtn.textContent = "Tahrir";
-                editBtn.addEventListener("click", () => startEditingItem(item));
-
                 const chatSendBtn = document.createElement("button");
                 chatSendBtn.type = "button";
-                chatSendBtn.className = "px-2 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-[11px] font-medium text-blue-300 transition cursor-pointer";
+                chatSendBtn.className = "px-2.5 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-[11px] font-medium text-blue-300 transition cursor-pointer shrink-0";
                 chatSendBtn.textContent = "Chatga";
-                chatSendBtn.addEventListener("click", async () => {
+                chatSendBtn.addEventListener("click", async (ev) => {
+                    ev.stopPropagation();
                     const qtyPart = item.quantity ? ` [${item.quantity}]` : "";
                     const notePart = item.note ? ` — ${item.note}` : "";
                     await sendChat(`${item.name}${qtyPart}${notePart}`);
                     switchTab("chat");
                 });
 
-                const delBtn = document.createElement("button");
-                delBtn.type = "button";
-                delBtn.className = "px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-[11px] font-medium text-rose-300 transition cursor-pointer";
-                delBtn.textContent = "O'chir";
-                delBtn.addEventListener("click", async () => {
-                    const targetId = item.id;
-                    warehouseMap.delete(targetId);
-                    persistWarehouseLocal();
-                    if (editingItemId === targetId) resetWarehouseForm();
-                    renderWarehouse();
+                topRow.appendChild(info);
+                topRow.appendChild(chatSendBtn);
+                row.appendChild(topRow);
 
-                    if (gunRoot) {
-                        gunRoot.get("warehouse").get(targetId).put({ deleted: true, updatedAt: Date.now() });
-                    }
-                    if (mqttClient && isMqttConnected) {
-                        mqttClient.publish(MQTT_TOPIC_WAREHOUSE, JSON.stringify({ id: targetId, deleted: true, updatedAt: Date.now() }));
-                    }
-                    if (isFirebaseReady && db && item.fbId) {
-                        try {
-                            const ref = doc(db, "artifacts", appId, "public", "data", "warehouse_items", item.fbId);
-                            await deleteDoc(ref);
-                        } catch (_) {}
-                    }
-                    showNotice("O'chirildi");
+                // Yozuv ustiga bosilganda chiqadigan Tahrirlash va O'chirish paneli
+                const isOpen = activeMenuId === item.id;
+                const actionPanel = document.createElement("div");
+                actionPanel.className = (isOpen ? "flex" : "hidden") + " items-center gap-2 pt-2 border-t border-slate-800/80";
+
+                const editBtn = document.createElement("button");
+                editBtn.type = "button";
+                editBtn.className = "px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-xs font-semibold text-amber-200 transition cursor-pointer";
+                editBtn.textContent = "Tahrirlash";
+                editBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    startEditingItem(item);
                 });
 
-                actions.appendChild(editBtn);
-                actions.appendChild(chatSendBtn);
-                actions.appendChild(delBtn);
+                const delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-xs font-semibold text-rose-200 transition cursor-pointer";
+                delBtn.textContent = "O'chirish";
+                delBtn.addEventListener("click", async (ev) => {
+                    ev.stopPropagation();
+                    await deleteWarehouseItem(item);
+                });
 
-                row.appendChild(info);
-                row.appendChild(actions);
+                actionPanel.appendChild(editBtn);
+                actionPanel.appendChild(delBtn);
+                row.appendChild(actionPanel);
+
+                row.addEventListener("click", () => {
+                    activeMenuId = activeMenuId === item.id ? null : item.id;
+                    renderWarehouse();
+                });
+
                 warehouseList.appendChild(row);
             });
         }
@@ -933,7 +959,7 @@
         // =====================================================================
         function getSortedChat() {
             return Array.from(chatMap.values())
-                .filter((m) => m && m.text)
+                .filter((m) => m && !m.deleted && m.text)
                 .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
         }
 
@@ -941,14 +967,53 @@
             writeJson(STORAGE_KEYS.CHAT, getSortedChat().slice(-300));
         }
 
+        function startEditingChat(msg) {
+            if (!msg || !msg.id) return;
+            activeMenuId = null;
+            editingChatId = msg.id;
+            chatInput.value = msg.text || "";
+            chatSendBtn.textContent = "Saqlash";
+            chatInput.focus();
+            renderChat();
+        }
+
+        async function deleteChatMessage(msg) {
+            if (!msg || !msg.id) return;
+            activeMenuId = null;
+            if (editingChatId === msg.id) {
+                editingChatId = null;
+                chatInput.value = "";
+                chatSendBtn.textContent = "Yuborish";
+            }
+            const targetId = msg.id;
+            chatMap.delete(targetId);
+            persistChatLocal();
+            renderChat();
+
+            if (gunRoot) {
+                gunRoot.get("chat").get(targetId).put({ deleted: true, updatedAt: Date.now() });
+            }
+            if (mqttClient && isMqttConnected) {
+                mqttClient.publish(MQTT_TOPIC_CHAT, JSON.stringify({ id: targetId, deleted: true, updatedAt: Date.now() }));
+            }
+            if (isFirebaseReady && db && msg.fbId) {
+                try {
+                    const ref = doc(db, "artifacts", appId, "public", "data", "chat_messages", msg.fbId);
+                    await deleteDoc(ref);
+                } catch (_) {}
+            }
+            showNotice("Xabar o'chirildi");
+        }
+
         function createMessageElement(msg) {
             const isMine = Boolean(msg.senderId && msg.senderId === clientId);
+            const isMenuOpen = activeMenuId === msg.id;
             const wrap = document.createElement("div");
             wrap.className = `flex flex-col ${isMine ? "items-end" : "items-start"}`;
 
             const bubble = document.createElement("div");
             bubble.className =
-                "max-w-[85%] rounded-2xl px-3.5 py-2 text-xs sm:text-sm shadow-sm " +
+                "max-w-[85%] rounded-2xl px-3.5 py-2 text-xs sm:text-sm shadow-sm cursor-pointer select-none " +
                 (isMine
                     ? "bg-blue-600/35 border border-blue-400/40 text-white rounded-br-sm"
                     : "bg-slate-900/95 border border-slate-700/90 text-slate-100 rounded-bl-sm");
@@ -961,7 +1026,7 @@
             who.textContent = msg.senderName || "Mehmon";
 
             const tm = document.createElement("span");
-            tm.textContent = formatTime(msg.createdAt);
+            tm.textContent = formatTime(msg.createdAt) + (msg.edited ? " • tahrirlangan" : "");
 
             head.appendChild(who);
             head.appendChild(tm);
@@ -972,6 +1037,38 @@
 
             bubble.appendChild(head);
             bubble.appendChild(body);
+
+            // Xabar ustiga bosilganda chiqadigan Tahrirlash va O'chirish tugmalari
+            const bar = document.createElement("div");
+            bar.className = (isMenuOpen ? "flex" : "hidden") + " items-center gap-2 mt-2 pt-1.5 border-t border-white/15";
+
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "px-2.5 py-0.5 rounded-lg bg-amber-500/25 hover:bg-amber-500/35 text-[11px] font-semibold text-amber-200 transition cursor-pointer";
+            editBtn.textContent = "Tahrirlash";
+            editBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                startEditingChat(msg);
+            });
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "px-2.5 py-0.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/35 text-[11px] font-semibold text-rose-200 transition cursor-pointer";
+            delBtn.textContent = "O'chirish";
+            delBtn.addEventListener("click", async (ev) => {
+                ev.stopPropagation();
+                await deleteChatMessage(msg);
+            });
+
+            bar.appendChild(editBtn);
+            bar.appendChild(delBtn);
+            bubble.appendChild(bar);
+
+            bubble.addEventListener("click", () => {
+                activeMenuId = activeMenuId === msg.id ? null : msg.id;
+                renderChat();
+            });
+
             wrap.appendChild(bubble);
             return wrap;
         }
@@ -996,9 +1093,21 @@
         }
 
         function receiveIncomingChatMessage(msg) {
-            if (!msg || !msg.id || !msg.text) return;
-            const isNew = !chatMap.has(msg.id);
-            chatMap.set(msg.id, msg);
+            if (!msg || !msg.id) return;
+            if (msg.deleted) {
+                if (chatMap.has(msg.id)) {
+                    chatMap.delete(msg.id);
+                    persistChatLocal();
+                    if (activeTab === "chat") renderChat();
+                }
+                return;
+            }
+            if (!msg.text) return;
+            const prev = chatMap.get(msg.id);
+            const isNew = !prev;
+            const isUpdated = Boolean(prev && msg.updatedAt && msg.updatedAt > (prev.updatedAt || 0));
+
+            chatMap.set(msg.id, { ...(prev || {}), ...msg, deleted: false });
             persistChatLocal();
 
             if (isNew && msg.senderId !== clientId && activeTab !== "chat") {
@@ -1006,7 +1115,7 @@
                 updateUnreadUI();
             }
 
-            if (isNew && activeTab === "chat") {
+            if ((isNew || isUpdated) && activeTab === "chat") {
                 renderChat();
             }
         }
@@ -1048,13 +1157,49 @@
 
             const now = Date.now();
             const author = savedUserName || "Mehmon";
+
+            if (editingChatId) {
+                const targetId = editingChatId;
+                const existing = chatMap.get(targetId) || { id: targetId, senderId: clientId, senderName: author, createdAt: now };
+                const updatedMsg = {
+                    ...existing,
+                    text: cleanText,
+                    edited: true,
+                    updatedAt: now,
+                    deleted: false
+                };
+                editingChatId = null;
+                chatSendBtn.textContent = "Yuborish";
+                chatMap.set(targetId, updatedMsg);
+                persistChatLocal();
+                renderChat();
+                showNotice("Xabar tahrirlandi");
+
+                if (mqttClient && isMqttConnected) {
+                    try {
+                        mqttClient.publish(MQTT_TOPIC_CHAT, JSON.stringify(updatedMsg));
+                    } catch (_) {}
+                }
+                if (gunRoot) {
+                    gunRoot.get("chat").get(targetId).put(updatedMsg);
+                }
+                if (isFirebaseReady && db && existing.fbId) {
+                    try {
+                        const ref = doc(db, "artifacts", appId, "public", "data", "chat_messages", existing.fbId);
+                        await updateDoc(ref, { text: cleanText, edited: true, updatedAt: now });
+                    } catch (_) {}
+                }
+                return;
+            }
+
             const msgId = "msg-" + now + "-" + Math.random().toString(36).slice(2, 7);
             const msgObj = {
                 id: msgId,
                 text: cleanText,
                 senderId: clientId,
                 senderName: author,
-                createdAt: now
+                createdAt: now,
+                deleted: false
             };
 
             // 1) Darhol shu ekranda ko'rsatish
@@ -1144,7 +1289,10 @@
                                 text: String(data.text || ""),
                                 senderId: String(data.senderId || ""),
                                 senderName: String(data.senderName || "Mehmon"),
-                                createdAt: Number(data.createdAt || Date.now())
+                                createdAt: Number(data.createdAt || Date.now()),
+                                updatedAt: Number(data.updatedAt || 0),
+                                edited: Boolean(data.edited),
+                                deleted: Boolean(data.deleted)
                             });
                         } else if (topic === MQTT_TOPIC_WAREHOUSE) {
                             receiveIncomingWarehouseItem(data);
@@ -1183,14 +1331,22 @@
 
                 // Jonli chat tinglovchisi (boshqa kompyuter yuborgan zahoti tushadi)
                 gunRoot.get("chat").map().on((data, key) => {
-                    if (!data || !data.text) return;
+                    if (!data) return;
                     const id = data.id || key;
+                    if (data.deleted) {
+                        receiveIncomingChatMessage({ id, deleted: true });
+                        return;
+                    }
+                    if (!data.text) return;
                     receiveIncomingChatMessage({
                         id,
                         text: String(data.text),
                         senderId: String(data.senderId || ""),
                         senderName: String(data.senderName || "Mehmon"),
-                        createdAt: Number(data.createdAt || Date.now())
+                        createdAt: Number(data.createdAt || Date.now()),
+                        updatedAt: Number(data.updatedAt || 0),
+                        edited: Boolean(data.edited),
+                        deleted: false
                     });
                 });
 
