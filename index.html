@@ -64,7 +64,7 @@ HTML
         #splashScreen {
             position: fixed;
             inset: 0;
-            z-index: 90;
+            z-index: 95;
             background: #000000;
             display: flex;
             align-items: center;
@@ -101,6 +101,23 @@ HTML
             text-shadow: 0 6px 20px rgba(216, 27, 40, 0.35);
         }
 
+        #nameModal {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            background: rgba(2, 6, 23, 0.88);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        #nameModal.hidden {
+            display: none !important;
+        }
+
         .full-runner-frame {
             width: 100%;
             height: calc(100vh - 140px);
@@ -112,7 +129,7 @@ HTML
     </style>
 </head>
 <body class="bg-ambient min-h-screen p-3 sm:p-5">
-    <!-- Ochilganda ko'rinadigan moyqalam xattotlik yozuvi: Beco tepada, ombor pastda -->
+    <!-- 1. Kirish yozuvi: Beco tepada, ombor pastda (Mo'yqalam xattotlik) -->
     <div id="splashScreen" title="O'tkazish uchun bosing">
         <div class="text-center select-none px-4">
             <div class="brush-font splash-beco">Beco</div>
@@ -120,8 +137,38 @@ HTML
         </div>
     </div>
 
+    <!-- 2. Birinchi marta kirishda ism so'rash oynasi (xohlagan ism bilan darhol kirish mumkin) -->
+    <div id="nameModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
+        <div class="glass-card w-full max-w-sm p-5 sm:p-6">
+            <div class="text-center mb-4">
+                <div class="brush-font text-4xl font-bold leading-none text-[#d81b28]">Beco</div>
+                <div class="brush-font text-xl font-bold leading-none text-[#d81b28] mb-3">ombor</div>
+                <h2 id="nameModalTitle" class="text-base font-bold text-white">Ismingizni kiriting</h2>
+                <p class="text-xs text-slate-400 mt-1">
+                    Xohlagan nomingizni yozing — saqlashni bossangiz darhol kiradi
+                </p>
+            </div>
+            <form id="nameSetupForm" class="space-y-3" novalidate>
+                <input
+                    type="text"
+                    id="initialNameInput"
+                    maxlength="32"
+                    placeholder="Masalan: Jasur (yoki bo'sh qoldiring)..."
+                    class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500"
+                />
+                <button
+                    type="submit"
+                    id="saveNameEnterBtn"
+                    class="w-full rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold py-2.5 transition cursor-pointer"
+                >
+                    Saqlash va kirish
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. Asosiy dastur qobig'i -->
     <div id="appShell" class="w-full max-w-6xl mx-auto">
-        <!-- Yuqori ixcham sarlavha + menyular + tepa o'ngda ikkita kichik katak menyu -->
         <header class="flex flex-wrap items-center justify-between gap-2.5 mb-3.5 px-1">
             <div class="flex flex-wrap items-center gap-2">
                 <span class="brush-font text-2xl font-bold leading-none text-[#d81b28] mr-1">Beco</span>
@@ -160,8 +207,16 @@ HTML
                 </span>
             </div>
 
-            <!-- Tepa o'ngdagi ikkita kichik katak menyu: Chat va Avto kodni ilovaga aylantirgich -->
+            <!-- Tepa o'ng: saqlangan ism + ikkita kichik katak menyu (Chat va Avto kod -> Ilova) -->
             <div class="flex items-center gap-2 ml-auto">
+                <button
+                    type="button"
+                    id="profileNameBtn"
+                    title="Ismni o'zgartirish"
+                    class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-sky-300 transition cursor-pointer max-w-[160px] truncate"
+                >
+                    👤 Mehmon
+                </button>
                 <button
                     type="button"
                     id="quickChatBox"
@@ -178,15 +233,10 @@ HTML
                 >
                     ⚡
                 </button>
-                <div
-                    id="userIdBadge"
-                    class="hidden sm:block text-[11px] font-mono text-slate-400 bg-slate-900/85 border border-slate-800 px-2.5 py-1 rounded-full max-w-[160px] truncate"
-                    title="Foydalanuvchi ID"
-                >ID: ...</div>
             </div>
         </header>
 
-        <!-- 1) ASOSIY EKRAN: OMBOR -->
+        <!-- OMBOR BO'LIMI (ochilganda avto shu turadi) -->
         <section id="viewWarehouse" class="glass-card p-4 sm:p-5" aria-label="Ombor">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-slate-800/80">
                 <div class="flex items-center gap-2">
@@ -195,7 +245,7 @@ HTML
                         id="warehouseCount"
                         class="tabular-num text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/25"
                     >0</span>
-                    <span class="text-[11px] text-emerald-400/90 hidden sm:inline">Hamma yozgan narsani hamma ko'radi</span>
+                    <span class="text-[11px] text-emerald-400/90 hidden sm:inline">Barcha kompyuterlar uchun umumiy</span>
                 </div>
                 <input
                     type="search"
@@ -245,45 +295,38 @@ HTML
                 </button>
             </div>
 
-            <div id="warehouseList" class="thin-scroll max-h-[62vh] overflow-y-auto space-y-2 pr-0.5">
-                <p class="text-xs text-slate-500 py-8 text-center">
-                    Ombor ma'lumotlari yuklanmoqda...
-                </p>
-            </div>
+            <div id="warehouseList" class="thin-scroll max-h-[62vh] overflow-y-auto space-y-2 pr-0.5"></div>
         </section>
 
-        <!-- 2) BUTUN MENYU OYNASIDA OCHILADIGAN ONLAYN CHAT -->
+        <!-- CHAT BO'LIMI (yozilgan zahoti darhol ko'rinadi va barcha kompyuterlarga boradi) -->
         <section id="viewChat" class="hidden glass-card p-4 sm:p-5 flex flex-col min-h-[76vh]" aria-label="Onlayn Chat">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800/80">
                 <div class="flex items-center gap-2">
                     <h2 class="text-sm sm:text-base font-bold text-white">Onlayn Chat</h2>
                     <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/25">
-                        Bir kishi yozganini boshqalar ham ko'radi
+                        Barcha kompyuterlardan ko'rinadi
                     </span>
                 </div>
-                <div class="flex items-center gap-1.5">
-                    <label for="chatSenderName" class="text-xs text-slate-400">Ism:</label>
-                    <input
-                        type="text"
-                        id="chatSenderName"
-                        maxlength="32"
-                        placeholder="Ixtiyoriy ism"
-                        class="w-32 sm:w-40 rounded-xl bg-slate-950/85 border border-slate-800 focus:border-sky-500/60 focus:outline-none px-2.5 py-1 text-xs text-slate-200"
-                    />
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-400">Nom: <strong id="chatActiveUserLabel" class="text-sky-300"></strong></span>
+                    <button
+                        type="button"
+                        id="changeNameInChatBtn"
+                        class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-slate-200 transition cursor-pointer"
+                    >
+                        Ismni almashtirish
+                    </button>
                 </div>
             </div>
 
-            <div id="chatList" class="thin-scroll flex-1 min-h-[340px] max-h-[58vh] overflow-y-auto space-y-2 pr-1 mb-3">
-                <p class="text-xs text-slate-500 py-10 text-center">
-                    Hali xabar yo'q. Xohlagan joydan xabar yuboring.
-                </p>
-            </div>
+            <div id="chatList" class="thin-scroll flex-1 min-h-[340px] max-h-[58vh] overflow-y-auto space-y-2 pr-1 mb-3"></div>
 
             <form id="chatForm" class="flex items-center gap-2 pt-1">
                 <input
                     type="text"
                     id="chatInput"
-                    placeholder="Xohlagan xabarni yozing..."
+                    autocomplete="off"
+                    placeholder="Xabar yozing — shu zahoti ko'rinadi va boshqa kompyuterlarga ham boradi..."
                     class="flex-1 min-w-0 rounded-xl bg-slate-950/85 border border-slate-800 focus:border-blue-500/60 focus:outline-none px-3.5 py-2 text-xs sm:text-sm text-slate-200 placeholder-slate-500"
                 />
                 <button
@@ -296,7 +339,7 @@ HTML
             </form>
         </section>
 
-        <!-- 3) AVTO KODNI ILOVAGA AYLANTIRGICH -->
+        <!-- AVTO KOD -> BUTUN EKRAN ILOVA -->
         <section id="viewRunner" class="hidden glass-card p-4 sm:p-5" aria-label="Avto Kod Ilova">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800/80">
                 <div>
@@ -341,7 +384,6 @@ HTML
             </div>
 
             <div id="fullAppStage" class="hidden">
-                <div id="runnerErrorBar" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-200 code-font"></div>
                 <iframe
                     id="liveAppFrame"
                     class="full-runner-frame"
@@ -373,69 +415,39 @@ HTML
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =====================================================================
-        // 1. KIRISH EKRANI ("Beco" TEPADA, "ombor" PASTDA) VA MENYU ALMASHINUVI
+        // 1. DOIMIY XOTIRA KALITLARI VA O'ZGARUVCHILAR
         // =====================================================================
-        const splashScreen = document.getElementById("splashScreen");
-        const navButtons = Array.from(document.querySelectorAll(".nav-tab-btn"));
-        const quickChatBox = document.getElementById("quickChatBox");
-        const quickRunnerBox = document.getElementById("quickRunnerBox");
+        const STORAGE_KEYS = {
+            USER_NAME: "beco_ombor_user_name_v2",
+            CLIENT_ID: "beco_ombor_client_id_v2",
+            WAREHOUSE: "beco_ombor_warehouse_v2",
+            CHAT: "beco_ombor_chat_v2",
+            RUNNER_CODE: "beco_ombor_runner_code_v2"
+        };
 
-        const viewWarehouse = document.getElementById("viewWarehouse");
-        const viewChat = document.getElementById("viewChat");
-        const viewRunner = document.getElementById("viewRunner");
-
-        function dismissSplash() {
-            if (!splashScreen || splashScreen.classList.contains("hidden")) return;
-            splashScreen.classList.add("fade-out");
-            setTimeout(() => {
-                splashScreen.classList.add("hidden");
-            }, 350);
-        }
-
-        splashScreen.addEventListener("click", dismissSplash);
-        setTimeout(dismissSplash, 2000);
-
-        function switchTab(tabName) {
-            viewWarehouse.classList.toggle("hidden", tabName !== "warehouse");
-            viewChat.classList.toggle("hidden", tabName !== "chat");
-            viewRunner.classList.toggle("hidden", tabName !== "runner");
-
-            navButtons.forEach((btn) => {
-                const isSelected = btn.dataset.tab === tabName;
-                btn.className = isSelected
-                    ? "nav-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-sky-600 text-white"
-                    : "nav-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700";
-            });
-
-            if (tabName === "chat") {
-                setTimeout(() => {
-                    chatList.scrollTop = chatList.scrollHeight;
-                    chatInput.focus();
-                }, 30);
-            }
-        }
-
-        navButtons.forEach((btn) => {
-            btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-        });
-
-        quickChatBox.addEventListener("click", () => switchTab("chat"));
-        quickRunnerBox.addEventListener("click", () => switchTab("runner"));
-
-        // =====================================================================
-        // 2. UMUMIY ONLAYN BAZA (FIRESTORE) + MAHALLIY ZAXIRA
-        // =====================================================================
-        const appId = typeof __app_id !== "undefined" ? __app_id : "beco-ombor-shared";
+        const appId = typeof __app_id !== "undefined" ? __app_id : "beco-ombor-global";
         const firebaseConfig = typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null;
         const initialAuthToken = typeof __initial_auth_token !== "undefined" ? __initial_auth_token : null;
 
-        const LOCAL_WH_KEY = "beco_ombor_shared_wh_v1";
-        const LOCAL_CHAT_KEY = "beco_ombor_shared_chat_v1";
+        const splashScreen = document.getElementById("splashScreen");
+        const nameModal = document.getElementById("nameModal");
+        const nameSetupForm = document.getElementById("nameSetupForm");
+        const initialNameInput = document.getElementById("initialNameInput");
+        const saveNameEnterBtn = document.getElementById("saveNameEnterBtn");
+        const profileNameBtn = document.getElementById("profileNameBtn");
+        const chatActiveUserLabel = document.getElementById("chatActiveUserLabel");
+        const changeNameInChatBtn = document.getElementById("changeNameInChatBtn");
 
         const syncDot = document.getElementById("syncDot");
         const syncText = document.getElementById("syncText");
-        const userIdBadge = document.getElementById("userIdBadge");
         const noticeToast = document.getElementById("noticeToast");
+
+        const navButtons = Array.from(document.querySelectorAll(".nav-tab-btn"));
+        const quickChatBox = document.getElementById("quickChatBox");
+        const quickRunnerBox = document.getElementById("quickRunnerBox");
+        const viewWarehouse = document.getElementById("viewWarehouse");
+        const viewChat = document.getElementById("viewChat");
+        const viewRunner = document.getElementById("viewRunner");
 
         const warehouseForm = document.getElementById("warehouseForm");
         const itemNameInput = document.getElementById("itemNameInput");
@@ -448,22 +460,59 @@ HTML
         const warehouseList = document.getElementById("warehouseList");
         const warehouseCount = document.getElementById("warehouseCount");
 
-        const chatSenderName = document.getElementById("chatSenderName");
         const chatList = document.getElementById("chatList");
         const chatForm = document.getElementById("chatForm");
         const chatInput = document.getElementById("chatInput");
         const chatSendBtn = document.getElementById("chatSendBtn");
 
+        const codeEditorArea = document.getElementById("codeEditorArea");
+        const codeEditorWrap = document.getElementById("codeEditorWrap");
+        const fullAppStage = document.getElementById("fullAppStage");
+        const liveAppFrame = document.getElementById("liveAppFrame");
+        const editCodeBtn = document.getElementById("editCodeBtn");
+        const sampleCodeBtn = document.getElementById("sampleCodeBtn");
+        const clearCodeBtn = document.getElementById("clearCodeBtn");
+
         let db = null;
-        let currentUserId = "user-" + Math.random().toString(36).slice(2, 8);
         let isDbReady = false;
-        let editingItemId = null;
+        let clientId = getOrCreateClientId();
+        let savedUserName = "";
         let warehouseItems = [];
         let chatMessages = [];
+        let editingItemId = null;
         let toastTimer = null;
 
+        function getOrCreateClientId() {
+            try {
+                let id = localStorage.getItem(STORAGE_KEYS.CLIENT_ID);
+                if (!id) {
+                    id = "pc-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+                    localStorage.setItem(STORAGE_KEYS.CLIENT_ID, id);
+                }
+                return id;
+            } catch (_) {
+                return "pc-" + Math.random().toString(36).slice(2, 9);
+            }
+        }
+
+        function readJson(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (!raw) return fallback;
+                const parsed = JSON.parse(raw);
+                return parsed ?? fallback;
+            } catch (_) {
+                return fallback;
+            }
+        }
+
+        function writeJson(key, value) {
+            try {
+                localStorage.setItem(key, JSON.stringify(value));
+            } catch (_) {}
+        }
+
         function showNotice(msg) {
-            if (!noticeToast) return;
             noticeToast.textContent = msg;
             noticeToast.classList.remove("hidden");
             if (toastTimer) clearTimeout(toastTimer);
@@ -484,28 +533,6 @@ HTML
             }
         }
 
-        function readLocalList(key) {
-            try {
-                const raw = localStorage.getItem(key);
-                const parsed = raw ? JSON.parse(raw) : [];
-                return Array.isArray(parsed) ? parsed : [];
-            } catch (_) {
-                return [];
-            }
-        }
-
-        function writeLocalList(key, list) {
-            try {
-                localStorage.setItem(key, JSON.stringify(list));
-            } catch (_) {}
-        }
-
-        function getAuthorName() {
-            const custom = (chatSenderName.value || "").trim();
-            if (custom) return custom;
-            return `Foydalanuvchi-${currentUserId.slice(-4)}`;
-        }
-
         function formatTime(ms) {
             if (!ms) return "";
             try {
@@ -515,6 +542,99 @@ HTML
             }
         }
 
+        // =====================================================================
+        // 2. XOHLAGAN ISMNI SAQLASH VA DARHOL KIRISH
+        // =====================================================================
+        function applyUserName(rawName) {
+            const cleaned = (rawName || "").trim();
+            const finalName = cleaned || `Mehmon-${clientId.slice(-4)}`;
+            savedUserName = finalName;
+            try {
+                localStorage.setItem(STORAGE_KEYS.USER_NAME, finalName);
+            } catch (_) {}
+            profileNameBtn.textContent = `👤 ${finalName}`;
+            chatActiveUserLabel.textContent = finalName;
+            return finalName;
+        }
+
+        function openNamePrompt(prefill = "") {
+            initialNameInput.value = prefill;
+            nameModal.classList.remove("hidden");
+            setTimeout(() => initialNameInput.focus(), 40);
+        }
+
+        function checkInitialName() {
+            let stored = "";
+            try {
+                stored = (localStorage.getItem(STORAGE_KEYS.USER_NAME) || "").trim();
+            } catch (_) {}
+
+            if (stored) {
+                applyUserName(stored);
+                nameModal.classList.add("hidden");
+            } else {
+                openNamePrompt("");
+            }
+        }
+
+        function completeNameSetup(e) {
+            if (e) e.preventDefault();
+            const chosen = applyUserName(initialNameInput.value);
+            nameModal.classList.add("hidden");
+            showNotice(`Saqlandi: ${chosen}`);
+        }
+
+        nameSetupForm.addEventListener("submit", completeNameSetup);
+        saveNameEnterBtn.addEventListener("click", completeNameSetup);
+        profileNameBtn.addEventListener("click", () => openNamePrompt(savedUserName));
+        changeNameInChatBtn.addEventListener("click", () => openNamePrompt(savedUserName));
+
+        // =====================================================================
+        // 3. KIRISH EKRANI ("Beco" / "ombor") VA MENYU ALMASHINUVI
+        // =====================================================================
+        function dismissSplash() {
+            if (splashScreen.classList.contains("hidden")) return;
+            splashScreen.classList.add("fade-out");
+            setTimeout(() => {
+                splashScreen.classList.add("hidden");
+                checkInitialName();
+            }, 320);
+        }
+
+        splashScreen.addEventListener("click", dismissSplash);
+        setTimeout(dismissSplash, 1700);
+
+        function switchTab(tabName) {
+            viewWarehouse.classList.toggle("hidden", tabName !== "warehouse");
+            viewChat.classList.toggle("hidden", tabName !== "chat");
+            viewRunner.classList.toggle("hidden", tabName !== "runner");
+
+            navButtons.forEach((btn) => {
+                const isSelected = btn.dataset.tab === tabName;
+                btn.className = isSelected
+                    ? "nav-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-sky-600 text-white"
+                    : "nav-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700";
+            });
+
+            if (tabName === "chat") {
+                renderChat();
+                setTimeout(() => {
+                    chatList.scrollTop = chatList.scrollHeight;
+                    chatInput.focus();
+                }, 20);
+            }
+        }
+
+        navButtons.forEach((btn) => {
+            btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+        });
+
+        quickChatBox.addEventListener("click", () => switchTab("chat"));
+        quickRunnerBox.addEventListener("click", () => switchTab("runner"));
+
+        // =====================================================================
+        // 4. OMBOR (UMUMIY ONLAYN + KOMPYUTERDA DOIMIY)
+        // =====================================================================
         function resetWarehouseForm() {
             editingItemId = null;
             itemNameInput.value = "";
@@ -587,7 +707,7 @@ HTML
                     meta.appendChild(noteEl);
                 }
                 const byEl = document.createElement("span");
-                byEl.textContent = `${item.authorName || "Foydalanuvchi"} • ${formatTime(item.createdAt)}`;
+                byEl.textContent = `${item.authorName || "Mehmon"} • ${formatTime(item.createdAt)}`;
                 meta.appendChild(byEl);
 
                 info.appendChild(top);
@@ -618,17 +738,18 @@ HTML
                 delBtn.className = "px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-[11px] font-medium text-rose-300 transition cursor-pointer";
                 delBtn.textContent = "O'chir";
                 delBtn.addEventListener("click", async () => {
-                    if (isDbReady && db) {
+                    const targetId = item.id;
+                    warehouseItems = warehouseItems.filter((x) => x.id !== targetId);
+                    writeJson(STORAGE_KEYS.WAREHOUSE, warehouseItems);
+                    if (editingItemId === targetId) resetWarehouseForm();
+                    renderWarehouse();
+
+                    if (isDbReady && db && !String(targetId).startsWith("local-")) {
                         try {
-                            const ref = doc(db, "artifacts", appId, "public", "data", "warehouse_items", item.id);
+                            const ref = doc(db, "artifacts", appId, "public", "data", "warehouse_items", targetId);
                             await deleteDoc(ref);
                         } catch (_) {}
-                    } else {
-                        warehouseItems = warehouseItems.filter((x) => x.id !== item.id);
-                        writeLocalList(LOCAL_WH_KEY, warehouseItems);
-                        renderWarehouse();
                     }
-                    if (editingItemId === item.id) resetWarehouseForm();
                     showNotice("O'chirildi");
                 });
 
@@ -642,182 +763,193 @@ HTML
             });
         }
 
-        function renderChat() {
-            chatList.innerHTML = "";
-            if (chatMessages.length === 0) {
-                const empty = document.createElement("p");
-                empty.className = "text-xs text-slate-500 py-10 text-center";
-                empty.textContent = "Hali xabar yo'q. Xohlagan joydan xabar yuboring.";
-                chatList.appendChild(empty);
-                return;
-            }
-
-            chatMessages.forEach((msg) => {
-                const mine = Boolean(msg.senderId === currentUserId);
-                const wrap = document.createElement("div");
-                wrap.className = `flex flex-col ${mine ? "items-end" : "items-start"}`;
-
-                const bubble = document.createElement("div");
-                bubble.className =
-                    "max-w-[85%] rounded-2xl px-3 py-2 text-xs sm:text-sm " +
-                    (mine
-                        ? "bg-blue-600/30 border border-blue-400/35 text-white"
-                        : "bg-slate-900/95 border border-slate-800 text-slate-200");
-
-                const head = document.createElement("div");
-                head.className = "flex items-center justify-between gap-3 text-[10px] text-slate-400 mb-0.5";
-
-                const who = document.createElement("span");
-                who.className = "font-semibold text-sky-300";
-                who.textContent = msg.senderName || "Foydalanuvchi";
-
-                const tm = document.createElement("span");
-                tm.textContent = formatTime(msg.createdAt);
-
-                head.appendChild(who);
-                head.appendChild(tm);
-
-                const body = document.createElement("div");
-                body.className = "break-words whitespace-pre-wrap leading-snug";
-                body.textContent = msg.text || "";
-
-                bubble.appendChild(head);
-                bubble.appendChild(body);
-                wrap.appendChild(bubble);
-                chatList.appendChild(wrap);
-            });
-
-            chatList.scrollTop = chatList.scrollHeight;
-        }
-
-        async function saveOrUpdateWarehouseItem(name, quantity, note) {
-            const cleanName = (name || "").trim();
+        warehouseForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const cleanName = (itemNameInput.value || "").trim();
             if (!cleanName) return;
+            const cleanQty = (itemQtyInput.value || "").trim();
+            const cleanNote = (itemNoteInput.value || "").trim();
+            const author = savedUserName || "Mehmon";
+            const now = Date.now();
 
-            const cleanQty = (quantity || "").trim();
-            const cleanNote = (note || "").trim();
+            if (editingItemId) {
+                const targetId = editingItemId;
+                warehouseItems = warehouseItems.map((it) =>
+                    it.id === targetId
+                        ? { ...it, name: cleanName, quantity: cleanQty, note: cleanNote, updatedAt: now }
+                        : it
+                );
+                writeJson(STORAGE_KEYS.WAREHOUSE, warehouseItems);
+                resetWarehouseForm();
+                renderWarehouse();
+                showNotice("Yangilandi");
 
-            if (isDbReady && db) {
-                try {
-                    if (editingItemId) {
-                        const docRef = doc(db, "artifacts", appId, "public", "data", "warehouse_items", editingItemId);
+                if (isDbReady && db && !String(targetId).startsWith("local-")) {
+                    try {
+                        const docRef = doc(db, "artifacts", appId, "public", "data", "warehouse_items", targetId);
                         await updateDoc(docRef, {
                             name: cleanName,
                             quantity: cleanQty,
                             note: cleanNote,
-                            updatedBy: getAuthorName(),
-                            updatedAt: Date.now()
+                            updatedBy: author,
+                            updatedAt: now
                         });
-                        showNotice("Onlayn yangilandi");
-                    } else {
-                        const colRef = collection(db, "artifacts", appId, "public", "data", "warehouse_items");
-                        await addDoc(colRef, {
-                            name: cleanName,
-                            quantity: cleanQty,
-                            note: cleanNote,
-                            authorId: currentUserId,
-                            authorName: getAuthorName(),
-                            createdAt: Date.now()
-                        });
-                        showNotice("Onlayn omborga qo'shildi");
-                    }
-                    resetWarehouseForm();
-                    return;
-                } catch (_) {
-                    showNotice("Onlayn baza xatosi — mahalliy saqlandi");
+                    } catch (_) {}
                 }
+                return;
             }
 
-            if (editingItemId) {
-                warehouseItems = warehouseItems.map((it) =>
-                    it.id === editingItemId
-                        ? { ...it, name: cleanName, quantity: cleanQty, note: cleanNote, updatedAt: Date.now() }
-                        : it
-                );
-                showNotice("Yangilandi");
-            } else {
-                warehouseItems.unshift({
-                    id: "wh-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-                    name: cleanName,
-                    quantity: cleanQty,
-                    note: cleanNote,
-                    authorId: currentUserId,
-                    authorName: getAuthorName(),
-                    createdAt: Date.now()
-                });
-                showNotice("Qo'shildi");
-            }
-            writeLocalList(LOCAL_WH_KEY, warehouseItems);
+            const tempId = "local-" + now + "-" + Math.random().toString(36).slice(2, 6);
+            const newItem = {
+                id: tempId,
+                name: cleanName,
+                quantity: cleanQty,
+                note: cleanNote,
+                senderId: clientId,
+                authorName: author,
+                createdAt: now
+            };
+
+            warehouseItems.unshift(newItem);
+            writeJson(STORAGE_KEYS.WAREHOUSE, warehouseItems);
             resetWarehouseForm();
             renderWarehouse();
-        }
-
-        function appendLocalChatMessage(cleanText) {
-            const newMsg = {
-                id: "msg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-                text: cleanText,
-                senderId: currentUserId,
-                senderName: getAuthorName(),
-                createdAt: Date.now()
-            };
-            chatMessages = [...chatMessages, newMsg];
-            writeLocalList(LOCAL_CHAT_KEY, chatMessages);
-            renderChat();
-        }
-
-        async function sendChat(text) {
-            const cleanText = (text || "").trim();
-            if (!cleanText) return;
+            showNotice("Omborga qo'shildi");
 
             if (isDbReady && db) {
                 try {
-                    const colRef = collection(db, "artifacts", appId, "public", "data", "chat_messages");
+                    const colRef = collection(db, "artifacts", appId, "public", "data", "warehouse_items");
                     await addDoc(colRef, {
-                        text: cleanText,
-                        senderId: currentUserId,
-                        senderName: getAuthorName(),
-                        createdAt: Date.now()
+                        name: cleanName,
+                        quantity: cleanQty,
+                        note: cleanNote,
+                        senderId: clientId,
+                        authorName: author,
+                        createdAt: now
                     });
-                    return;
-                } catch (_) {
-                    appendLocalChatMessage(cleanText);
-                    return;
-                }
+                } catch (_) {}
             }
-
-            appendLocalChatMessage(cleanText);
-        }
-
-        async function handleChatSubmit(e) {
-            if (e) e.preventDefault();
-            const val = (chatInput.value || "").trim();
-            if (!val) {
-                chatInput.focus();
-                return;
-            }
-            chatInput.value = "";
-            chatInput.focus();
-            await sendChat(val);
-        }
-
-        warehouseForm.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            await saveOrUpdateWarehouseItem(itemNameInput.value, itemQtyInput.value, itemNoteInput.value);
         });
 
         cancelEditBtn.addEventListener("click", resetWarehouseForm);
         warehouseSearch.addEventListener("input", renderWarehouse);
 
-        chatForm.addEventListener("submit", handleChatSubmit);
-        chatSendBtn.addEventListener("click", handleChatSubmit);
+        // =====================================================================
+        // 5. CHAT (DARHOL KO'RINADI VA BARCHA KOMPYUTERLARGA ONLAYN BORADI)
+        // =====================================================================
+        function createMessageElement(msg) {
+            const isMine = Boolean(msg.senderId && msg.senderId === clientId);
+            const wrap = document.createElement("div");
+            wrap.className = `flex flex-col ${isMine ? "items-end" : "items-start"}`;
 
-        async function initStorage() {
-            warehouseItems = readLocalList(LOCAL_WH_KEY);
-            chatMessages = readLocalList(LOCAL_CHAT_KEY);
+            const bubble = document.createElement("div");
+            bubble.className =
+                "max-w-[85%] rounded-2xl px-3 py-2 text-xs sm:text-sm " +
+                (isMine
+                    ? "bg-blue-600/30 border border-blue-400/35 text-white"
+                    : "bg-slate-900/95 border border-slate-700/90 text-slate-100");
+
+            const head = document.createElement("div");
+            head.className = "flex items-center justify-between gap-3 text-[10px] text-slate-300 mb-0.5";
+
+            const who = document.createElement("span");
+            who.className = isMine ? "font-semibold text-sky-300" : "font-semibold text-emerald-300";
+            who.textContent = msg.senderName || "Mehmon";
+
+            const tm = document.createElement("span");
+            tm.textContent = formatTime(msg.createdAt);
+
+            head.appendChild(who);
+            head.appendChild(tm);
+
+            const body = document.createElement("div");
+            body.className = "break-words whitespace-pre-wrap leading-snug";
+            body.textContent = msg.text || "";
+
+            bubble.appendChild(head);
+            bubble.appendChild(body);
+            wrap.appendChild(bubble);
+            return wrap;
+        }
+
+        function renderChat() {
+            chatList.innerHTML = "";
+            if (chatMessages.length === 0) {
+                const empty = document.createElement("p");
+                empty.id = "chatEmptyNotice";
+                empty.className = "text-xs text-slate-500 py-10 text-center";
+                empty.textContent = "Hali xabar yo'q. Xabar yozing — darhol shu yerda va boshqa kompyuterlarda ko'rinadi.";
+                chatList.appendChild(empty);
+                return;
+            }
+
+            chatMessages.forEach((msg) => {
+                chatList.appendChild(createMessageElement(msg));
+            });
+            chatList.scrollTop = chatList.scrollHeight;
+        }
+
+        async function sendChat(rawText) {
+            const cleanText = (rawText || "").trim();
+            if (!cleanText) return;
+
+            const now = Date.now();
+            const author = savedUserName || "Mehmon";
+            const localMsg = {
+                id: "local-" + now + "-" + Math.random().toString(36).slice(2, 6),
+                text: cleanText,
+                senderId: clientId,
+                senderName: author,
+                createdAt: now
+            };
+
+            // 1) Darhol shu kompyuter ekranida ko'rsatish (sahifa yangilashsiz)
+            const emptyEl = document.getElementById("chatEmptyNotice");
+            if (emptyEl) emptyEl.remove();
+
+            chatMessages.push(localMsg);
+            writeJson(STORAGE_KEYS.CHAT, chatMessages);
+            chatList.appendChild(createMessageElement(localMsg));
+            chatList.scrollTop = chatList.scrollHeight;
+
+            // 2) Boshqa kompyuterlar ko'rishi uchun onlayn bazaga yuborish
+            if (isDbReady && db) {
+                try {
+                    const colRef = collection(db, "artifacts", appId, "public", "data", "chat_messages");
+                    await addDoc(colRef, {
+                        text: cleanText,
+                        senderId: clientId,
+                        senderName: author,
+                        createdAt: now
+                    });
+                } catch (_) {}
+            }
+        }
+
+        async function submitChatForm(e) {
+            if (e) e.preventDefault();
+            const text = (chatInput.value || "").trim();
+            if (!text) {
+                chatInput.focus();
+                return;
+            }
+            chatInput.value = "";
+            chatInput.focus();
+            await sendChat(text);
+        }
+
+        chatForm.addEventListener("submit", submitChatForm);
+        chatSendBtn.addEventListener("click", submitChatForm);
+
+        // =====================================================================
+        // 6. REAL VAQT SINXRONIZATSIYA (BOSHQA KOMPYUTERLAR BILAN UMUMIY)
+        // =====================================================================
+        async function initRealtimeSync() {
+            warehouseItems = readJson(STORAGE_KEYS.WAREHOUSE, []);
+            chatMessages = readJson(STORAGE_KEYS.CHAT, []);
             renderWarehouse();
             renderChat();
-            setSyncStatus("local", "Mahalliy baza");
-            userIdBadge.textContent = `ID: ${currentUserId}`;
+            setSyncStatus("local", "Kompyuter xotirasi");
 
             if (!firebaseConfig) {
                 return;
@@ -834,57 +966,45 @@ HTML
                     await signInAnonymously(auth);
                 }
 
-                currentUserId = auth.currentUser ? auth.currentUser.uid : currentUserId;
                 isDbReady = true;
-                userIdBadge.textContent = `ID: ${currentUserId}`;
-                setSyncStatus("online", "Jonli onlayn baza (umumiy)");
+                setSyncStatus("online", "Onlayn (barcha kompyuterlar)");
 
                 const whCol = collection(db, "artifacts", appId, "public", "data", "warehouse_items");
                 onSnapshot(
                     whCol,
                     (snap) => {
-                        const list = [];
-                        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-                        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                        warehouseItems = list;
-                        writeLocalList(LOCAL_WH_KEY, warehouseItems);
+                        const remote = [];
+                        snap.forEach((d) => remote.push({ id: d.id, ...d.data() }));
+                        remote.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                        warehouseItems = remote;
+                        writeJson(STORAGE_KEYS.WAREHOUSE, warehouseItems);
                         renderWarehouse();
                     },
-                    () => setSyncStatus("error", "Onlayn baza ulanmadi")
+                    () => setSyncStatus("local", "Kompyuter xotirasi")
                 );
 
                 const msgCol = collection(db, "artifacts", appId, "public", "data", "chat_messages");
                 onSnapshot(
                     msgCol,
                     (snap) => {
-                        const list = [];
-                        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-                        list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-                        chatMessages = list;
-                        writeLocalList(LOCAL_CHAT_KEY, chatMessages);
+                        const remote = [];
+                        snap.forEach((d) => remote.push({ id: d.id, ...d.data() }));
+                        remote.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                        chatMessages = remote;
+                        writeJson(STORAGE_KEYS.CHAT, chatMessages);
                         renderChat();
                     },
-                    () => setSyncStatus("error", "Chat bazasi ulanmadi")
+                    () => setSyncStatus("local", "Kompyuter xotirasi")
                 );
             } catch (_) {
                 isDbReady = false;
-                setSyncStatus("local", "Mahalliy baza");
-                userIdBadge.textContent = `ID: ${currentUserId}`;
+                setSyncStatus("local", "Kompyuter xotirasi");
             }
         }
 
         // =====================================================================
-        // 3. AVTO KOD -> BUTUN EKRAN ILOVA
+        // 7. AVTO KOD -> BUTUN EKRAN ILOVA
         // =====================================================================
-        const codeEditorArea = document.getElementById("codeEditorArea");
-        const codeEditorWrap = document.getElementById("codeEditorWrap");
-        const fullAppStage = document.getElementById("fullAppStage");
-        const liveAppFrame = document.getElementById("liveAppFrame");
-        const runnerErrorBar = document.getElementById("runnerErrorBar");
-        const editCodeBtn = document.getElementById("editCodeBtn");
-        const sampleCodeBtn = document.getElementById("sampleCodeBtn");
-        const clearCodeBtn = document.getElementById("clearCodeBtn");
-
         const SAMPLE_RUNNER_CODE = `<div style="font-family:Inter,system-ui,sans-serif;padding:24px;max-width:520px;margin:0 auto;color:#0f172a;">
   <h2 style="margin:0 0 12px;">Tezkor Ombor Hisoblagich</h2>
   <div style="display:flex;gap:10px;align-items:center;">
@@ -930,18 +1050,19 @@ try {
             fullAppStage.classList.add("hidden");
             codeEditorWrap.classList.remove("hidden");
             editCodeBtn.classList.add("hidden");
-            runnerErrorBar.classList.add("hidden");
             codeEditorArea.focus();
         }
 
         function launchFullScreenApp(rawCode) {
             const trimmed = (rawCode || "").trim();
+            try {
+                localStorage.setItem(STORAGE_KEYS.RUNNER_CODE, trimmed);
+            } catch (_) {}
+
             if (!trimmed) {
                 showEditorMode();
                 return;
             }
-            runnerErrorBar.textContent = "";
-            runnerErrorBar.classList.add("hidden");
             codeEditorWrap.classList.add("hidden");
             fullAppStage.classList.remove("hidden");
             editCodeBtn.classList.remove("hidden");
@@ -959,6 +1080,9 @@ try {
         codeEditorArea.addEventListener("input", () => {
             if (codeDebounce) clearTimeout(codeDebounce);
             const val = codeEditorArea.value.trim();
+            try {
+                localStorage.setItem(STORAGE_KEYS.RUNNER_CODE, val);
+            } catch (_) {}
             if (!val) return;
             codeDebounce = setTimeout(() => {
                 if (val.includes("<") || val.includes("function") || val.includes("=>") || val.includes("document.")) {
@@ -978,11 +1102,36 @@ try {
         clearCodeBtn.addEventListener("click", () => {
             codeEditorArea.value = "";
             liveAppFrame.srcdoc = "";
+            try {
+                localStorage.removeItem(STORAGE_KEYS.RUNNER_CODE);
+            } catch (_) {}
             showEditorMode();
             showNotice("Kod tozalandi");
         });
 
-        initStorage();
+        // Bir kompyuterdagi boshqa tablar bilan ham sinxron ishlash
+        window.addEventListener("storage", (e) => {
+            if (e.key === STORAGE_KEYS.WAREHOUSE) {
+                warehouseItems = readJson(STORAGE_KEYS.WAREHOUSE, []);
+                renderWarehouse();
+            } else if (e.key === STORAGE_KEYS.CHAT) {
+                chatMessages = readJson(STORAGE_KEYS.CHAT, []);
+                renderChat();
+            } else if (e.key === STORAGE_KEYS.USER_NAME && e.newValue) {
+                applyUserName(e.newValue);
+            }
+        });
+
+        // Boshlang'ich yuklash
+        try {
+            const savedCode = (localStorage.getItem(STORAGE_KEYS.RUNNER_CODE) || "").trim();
+            if (savedCode) {
+                codeEditorArea.value = savedCode;
+                launchFullScreenApp(savedCode);
+            }
+        } catch (_) {}
+
+        initRealtimeSync();
     </script>
 </body>
 </html>
