@@ -517,6 +517,19 @@
         let activeMenuId = null;
         let toastTimer = null;
 
+        function getOrCreateClientId() {
+            try {
+                let id = localStorage.getItem(STORAGE_KEYS.CLIENT_ID);
+                if (!id) {
+                    id = "pc-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+                    localStorage.setItem(STORAGE_KEYS.CLIENT_ID, id);
+                }
+                return id;
+            } catch (_) {
+                return "pc-" + Math.random().toString(36).slice(2, 9);
+            }
+        }
+
         function loadDeletedTombstones() {
             const whArr = readJson(STORAGE_KEYS.DELETED_WH, []);
             whArr.forEach((entry) => {
@@ -559,11 +572,6 @@
             const delTs = type === "warehouse" ? deletedWarehouseMap.get(id) : deletedChatMap.get(id);
             if (!delTs) return false;
             return Number(itemTs || 0) <= Number(delTs);
-        }
-                return id;
-            } catch (_) {
-                return "pc-" + Math.random().toString(36).slice(2, 9);
-            }
         }
 
         function readJson(key, fallback) {
